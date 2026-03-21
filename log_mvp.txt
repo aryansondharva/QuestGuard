@@ -1,3 +1,0 @@
-﻿5103254 docs: add PROGRESS.md with build status and remaining work
-f5a8b06 feat: CredChain MVP - decentralized credential verification platform
-0aea978 first
