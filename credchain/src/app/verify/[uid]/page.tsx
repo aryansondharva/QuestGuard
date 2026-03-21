@@ -70,10 +70,18 @@ export default function VerifyPage() {
         <p className="text-sm text-emerald-600 mb-4">
           By scanning this QR, you have verified this candidate.
         </p>
-        <div className="flex items-center justify-center gap-2">
+        <div className="flex items-center justify-center gap-2 flex-wrap">
            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-emerald-200 text-xs font-semibold text-emerald-600 shadow-sm">
              <UserCheck className="w-3.5 h-3.5" />
              Verified Candidate
+           </span>
+           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 border border-emerald-200 text-xs font-semibold text-emerald-700 shadow-sm">
+             <ShieldCheck className="w-3.5 h-3.5" />
+             Scanned Offline
+           </span>
+           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-emerald-200 text-xs font-semibold text-emerald-600 shadow-sm">
+             <Hexagon className="w-3.5 h-3.5 text-purple-500" />
+             Verified on Sepolia
            </span>
         </div>
       </div>
@@ -146,7 +154,7 @@ export default function VerifyPage() {
                  <div className="flex justify-center">
                     <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-emerald-200 shadow-sm">
                       <Hexagon className="w-4 h-4 text-purple-500" />
-                      <span className="text-xs font-medium text-gray-600">Verified on Polygon Amoy</span>
+                      <span className="text-xs font-medium text-gray-600">Verified on Sepolia</span>
                     </div>
                 </div>
               </div>
