@@ -12,18 +12,19 @@
       "name": "1. Webhook Trigger",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [100, 500]
+      "position": [100, 600]
     },
     {
       "parameters": {
-        "jsCode": "const body = $json.body || $json;\nconst signals = [];\nif (body.github_username && body.github_username.trim()) signals.push('github');\nif (body.resume_text && body.resume_text.trim().length > 30) signals.push('resume');\nif (signals.length === 0) throw new Error('Provide github_username or resume_text');\nreturn [{ json: { ...body, active_signals: signals, signal_count: signals.length, run_github: signals.includes('github'), run_resume: signals.includes('resume'), started_at: new Date().toISOString() } }];"
+        "jsCode": "const body = $json.body || $json;\nconst signals = [];\nif (body.github_username && body.github_username.trim()) signals.push('github');\nif (body.resume_text && body.resume_text.trim().length > 30) signals.push('resume');\nif (body.linkedin_text && body.linkedin_text.trim().length > 30) signals.push('linkedin');\nif (body.certificate_text && body.certificate_text.trim().length > 10) signals.push('certificate');\nif (signals.length === 0) throw new Error('Provide at least one: github_username, resume_text, linkedin_text, or certificate_text');\nreturn [{ json: { ...body, active_signals: signals, signal_count: signals.length, started_at: new Date().toISOString() } }];"
       },
       "id": "a2",
-      "name": "2. Input Validator",
+      "name": "2. Input Validator & Router",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [350, 500]
+      "position": [350, 600]
     },
+
     {
       "parameters": {
         "method": "GET",
@@ -36,13 +37,13 @@
       "name": "3a. Fetch GitHub User",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [650, 250],
+      "position": [650, 150],
       "continueOnFail": true
     },
     {
       "parameters": {
         "method": "GET",
-        "url": "=https://api.github.com/users/{{ $('2. Input Validator').item.json.github_username.trim() }}/repos?per_page=100&sort=updated",
+        "url": "=https://api.github.com/users/{{ $('2. Input Validator & Router').item.json.github_username.trim() }}/repos?per_page=100&sort=updated",
         "sendHeaders": true,
         "headerParameters": { "parameters": [{ "name": "User-Agent", "value": "QuestGuard-n8n" }, { "name": "Accept", "value": "application/vnd.github.v3+json" }] },
         "options": { "timeout": 15000 }
@@ -51,13 +52,13 @@
       "name": "3b. Fetch GitHub Repos",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [650, 420],
+      "position": [650, 320],
       "continueOnFail": true
     },
     {
       "parameters": {
         "method": "GET",
-        "url": "=https://api.github.com/users/{{ $('2. Input Validator').item.json.github_username.trim() }}/events/public?per_page=100",
+        "url": "=https://api.github.com/users/{{ $('2. Input Validator & Router').item.json.github_username.trim() }}/events/public?per_page=100",
         "sendHeaders": true,
         "headerParameters": { "parameters": [{ "name": "User-Agent", "value": "QuestGuard-n8n" }, { "name": "Accept", "value": "application/vnd.github.v3+json" }] },
         "options": { "timeout": 15000 }
@@ -66,140 +67,188 @@
       "name": "3c. Fetch GitHub Events",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [650, 590],
+      "position": [650, 490],
       "continueOnFail": true
     },
     {
       "parameters": { "mode": "combine", "combineBy": "combineAll", "options": {} },
       "id": "b4",
-      "name": "4. Merge GitHub Data",
+      "name": "4a. Merge GitHub Data",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3,
-      "position": [950, 420]
+      "position": [950, 320]
     },
     {
       "parameters": {
-        "jsCode": "const items=$input.all();const user=items[0]?.json||{};const repos=Array.isArray(items[1]?.json)?items[1].json:[];const events=Array.isArray(items[2]?.json)?items[2].json:[];\nconst owned=repos.filter(r=>!r.fork);const stars=owned.reduce((s,r)=>s+(r.stargazers_count||0),0);\nconst langs=[...new Set(owned.map(r=>r.language).filter(Boolean))].sort();\nconst withDesc=owned.filter(r=>r.description&&r.description.length>10).length;\nconst readmeR=Math.round(withDesc/Math.max(owned.length,1)*100)/100;\nconst push=events.filter(e=>e.type==='PushEvent');const prs=events.filter(e=>e.type==='PullRequestEvent');\nconst issues=events.filter(e=>e.type==='IssuesEvent'||e.type==='IssueCommentEvent');\nlet commits=0;for(const e of push)commits+=(e.payload?.commits||[]).length;\nconst weeks=new Set();for(const e of events){if(e.created_at)weeks.add(Math.floor(new Date(e.created_at).getTime()/(7*864e5)));}\nconst age=Math.floor((Date.now()-new Date(user.created_at).getTime())/864e5);\nreturn[{json:{username:user.login||'',total_repos:user.public_repos||0,owned_repos:owned.length,total_stars:stars,total_commits:commits,total_prs:prs.length,total_issues:issues.length,languages:langs,lang_count:langs.length,age_days:age,commits_per_week:Math.round(commits/Math.max(weeks.size,1)*10)/10,active_weeks:weeks.size,readme_ratio:readmeR,followers:user.followers||0,bio:!!user.bio}}];"
+        "jsCode": "const items=$input.all();const user=items[0]?.json||{};const repos=Array.isArray(items[1]?.json)?items[1].json:[];const events=Array.isArray(items[2]?.json)?items[2].json:[];\nconst owned=repos.filter(r=>!r.fork);const stars=owned.reduce((s,r)=>s+(r.stargazers_count||0),0);\nconst langs=[...new Set(owned.map(r=>r.language).filter(Boolean))].sort();\nconst withDesc=owned.filter(r=>r.description&&r.description.length>10).length;\nconst readmeR=Math.round(withDesc/Math.max(owned.length,1)*100)/100;\nconst push=events.filter(e=>e.type==='PushEvent');const prs=events.filter(e=>e.type==='PullRequestEvent');\nconst issues=events.filter(e=>e.type==='IssuesEvent'||e.type==='IssueCommentEvent');\nlet commits=0;for(const e of push)commits+=(e.payload?.commits||[]).length;\ncommits=Math.max(commits,commits+prs.length*3);\nconst weeks=new Set();for(const e of events){if(e.created_at)weeks.add(Math.floor(new Date(e.created_at).getTime()/(7*864e5)));}\nconst age=Math.floor((Date.now()-new Date(user.created_at).getTime())/864e5);\nreturn[{json:{username:user.login||'',total_repos:user.public_repos||0,owned_repos:owned.length,total_stars:stars,total_commits:commits,total_prs:prs.length,total_issues:issues.length,languages:langs,lang_count:langs.length,age_days:age,commits_per_week:Math.round(commits/Math.max(weeks.size,1)*10)/10,active_weeks:weeks.size,readme_ratio:readmeR,followers:user.followers||0,bio:!!user.bio}}];"
       },
       "id": "b5",
-      "name": "5. Extract GitHub Metrics",
+      "name": "5a. GitHub: Extract Metrics",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1200, 420]
+      "position": [1200, 320]
     },
     {
       "parameters": {
-        "jsCode": "const m=$json;let act=0;\nif(m.commits_per_week>=15)act+=30;else if(m.commits_per_week>=8)act+=25;else if(m.commits_per_week>=3)act+=18;else if(m.commits_per_week>=1)act+=10;else act+=3;\nact+=Math.min(Math.round(m.active_weeks/13*25),25);\nif(m.age_days>=1095)act+=15;else if(m.age_days>=365)act+=10;else act+=3;\nif(m.owned_repos>=20)act+=15;else if(m.owned_repos>=10)act+=12;else act+=Math.min(m.owned_repos*2,10);\nif(m.total_stars>=100)act+=15;else if(m.total_stars>=10)act+=8;else if(m.total_stars>=1)act+=4;\nlet con=0;\nif(m.total_prs>=10)con+=30;else if(m.total_prs>=5)con+=22;else if(m.total_prs>=1)con+=7;\nif(m.lang_count>=5)con+=15;else if(m.lang_count>=3)con+=11;else con+=3;\nif(m.total_issues>=5)con+=10;else if(m.total_issues>=1)con+=3;\nif(m.readme_ratio>=0.8)con+=15;else if(m.readme_ratio>=0.5)con+=10;\nif(m.bio)con+=5;if(m.followers>=10)con+=5;else if(m.followers>=3)con+=3;\nconst score=Math.min(Math.round(act*0.55+con*0.45),100);\nconst flags=[];if(m.total_prs<2)flags.push('Low PR activity');if(m.commits_per_week<1)flags.push('Very low commit frequency');if(m.readme_ratio<0.3)flags.push('Most repos lack descriptions');\nconst sug=[];if(m.total_prs<3)sug.push({area:'Open Source',tip:'Submit PRs to 3-5 open source projects',impact:'high',score_boost:'+8pts'});if(m.readme_ratio<0.5)sug.push({area:'Documentation',tip:'Add READMEs to '+(Math.round((1-m.readme_ratio)*100))+'% of repos missing them',impact:'medium',score_boost:'+5pts'});if(m.commits_per_week<3)sug.push({area:'Consistency',tip:'Aim for 3-5 commits/week',impact:'high',score_boost:'+7pts'});if(m.lang_count<3)sug.push({area:'Languages',tip:'Learn one more language',impact:'medium',score_boost:'+4pts'});if(!m.bio)sug.push({area:'Profile',tip:'Add a GitHub bio',impact:'low',score_boost:'+2pts'});\nreturn[{json:{signal:'github',score,activity_score:Math.min(act,100),contribution_score:Math.min(con,100),metrics:m,flags,suggestions:sug}}];"
+        "jsCode": "const m=$json;let act=0;\nif(m.commits_per_week>=15)act+=30;else if(m.commits_per_week>=8)act+=25;else if(m.commits_per_week>=3)act+=18;else if(m.commits_per_week>=1)act+=10;else act+=3;\nact+=Math.min(Math.round(m.active_weeks/13*25),25);\nif(m.age_days>=1095)act+=15;else if(m.age_days>=365)act+=10;else act+=3;\nif(m.owned_repos>=20)act+=15;else if(m.owned_repos>=10)act+=12;else act+=Math.min(m.owned_repos*2,10);\nif(m.total_stars>=100)act+=15;else if(m.total_stars>=10)act+=8;else if(m.total_stars>=1)act+=4;\nlet con=0;\nif(m.total_prs>=10)con+=30;else if(m.total_prs>=5)con+=22;else if(m.total_prs>=1)con+=7;\nif(m.lang_count>=5)con+=15;else if(m.lang_count>=3)con+=11;else con+=3;\nif(m.total_issues>=5)con+=10;else if(m.total_issues>=1)con+=3;\nif(m.readme_ratio>=0.8)con+=15;else if(m.readme_ratio>=0.5)con+=10;\nif(m.bio)con+=5;if(m.followers>=10)con+=5;else if(m.followers>=3)con+=3;\nconst score=Math.min(Math.round(act*0.55+con*0.45),100);\nconst flags=[];if(m.total_prs<2)flags.push('Low PR activity');if(m.commits_per_week<1)flags.push('Very low commit frequency');if(m.readme_ratio<0.3)flags.push('Most repos lack descriptions');\nconst sug=[];if(m.total_prs<3)sug.push({area:'Open Source',tip:'Submit PRs to 3-5 open source projects',impact:'high',score_boost:'+8pts'});if(m.readme_ratio<0.5)sug.push({area:'Documentation',tip:'Add READMEs to '+(Math.round((1-m.readme_ratio)*100))+'% of repos',impact:'medium',score_boost:'+5pts'});if(m.commits_per_week<3)sug.push({area:'Consistency',tip:'Aim for 3-5 commits/week',impact:'high',score_boost:'+7pts'});if(m.lang_count<3)sug.push({area:'Languages',tip:'Learn one more language',impact:'medium',score_boost:'+4pts'});if(!m.bio)sug.push({area:'Profile',tip:'Add a GitHub bio',impact:'low',score_boost:'+2pts'});\nreturn[{json:{signal:'github',score,activity_score:Math.min(act,100),contribution_score:Math.min(con,100),metrics:m,flags,suggestions:sug}}];"
       },
       "id": "b6",
-      "name": "6. Score GitHub Profile",
+      "name": "6a. GitHub: Score & Suggest",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1450, 420]
+      "position": [1450, 320]
     },
+
     {
       "parameters": {
-        "jsCode": "const text=$('2. Input Validator').item.json.resume_text||'';\nconst clean=text.replace(/\\r\\n/g,'\\n').replace(/\\t/g,' ').replace(/  +/g,' ').trim();\nconst lines=clean.split('\\n').filter(l=>l.trim());\nconst lower=clean.toLowerCase();\nconst words=clean.split(/\\s+/).length;\nreturn[{json:{text:clean,lines,lower,words,line_count:lines.length}}];"
+        "jsCode": "// Resume Preprocessor — clean and normalize text\nconst text=$('2. Input Validator & Router').item.json.resume_text||'';\nconst clean=text.replace(/\\r\\n/g,'\\n').replace(/\\t/g,' ').replace(/  +/g,' ').trim();\nconst lines=clean.split('\\n').filter(l=>l.trim());\nconst lower=clean.toLowerCase();\nconst words=clean.split(/\\s+/).length;\nreturn[{json:{text:clean,lines,lower,words,line_count:lines.length}}];"
       },
       "id": "c1",
-      "name": "3d. Resume Preprocessor",
+      "name": "3d. Resume: Preprocessor",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [650, 800]
+      "position": [650, 700]
     },
     {
       "parameters": {
-        "jsCode": "const t=$json.text,low=$json.lower;\nconst SKILLS=['python','javascript','typescript','java','c++','go','rust','react','angular','vue','next.js','node.js','django','flask','sql','postgresql','mongodb','redis','aws','gcp','azure','docker','kubernetes','git','linux','machine learning','pytorch','tensorflow','solidity','web3','figma','agile','data science','pandas','tailwind','fastapi','express','html','css'];\nconst skills=SKILLS.filter(s=>low.includes(s));\nconst years=[...new Set((t.match(/\\b(19|20)\\d{2}\\b/g)||[]).map(Number))].sort();\nconst hasEdu=['bachelor','master','phd','b.tech','m.tech','mba','degree','university','college','iit','nit'].some(k=>low.includes(k));\nconst hasMetrics=/\\d+\\s*%|\\$[\\d,]+|reduced.*\\d|improved.*\\d|increased.*\\d|\\d+\\s*(users|customers|projects|team)/i.test(t);\nconst titles=[...new Set((t.match(/\\b(intern|junior|senior|lead|developer|engineer|designer|analyst|manager|director|full.?stack|front.?end|back.?end|devops)\\b/gi)||[]))];\nconst yrsExp=years.length>=2?Math.min(Math.max(...years),new Date().getFullYear())-Math.min(...years):0;\nreturn[{json:{...$json,skills,skill_count:skills.length,years,yrs_exp:yrsExp,has_edu:hasEdu,has_metrics:hasMetrics,titles,title_count:titles.length}}];"
+        "jsCode": "// Resume NLP — extract skills, dates, titles, education\nconst t=$json.text,low=$json.lower;\nconst SKILLS=['python','javascript','typescript','java','c++','go','rust','react','angular','vue','next.js','node.js','django','flask','sql','postgresql','mongodb','redis','aws','gcp','azure','docker','kubernetes','git','linux','machine learning','pytorch','tensorflow','solidity','web3','figma','agile','data science','pandas','tailwind','fastapi','express','html','css','langchain','rag','nlp','scikit-learn','numpy','scipy','n8n','supabase'];\nconst skills=SKILLS.filter(s=>low.includes(s));\nconst years=[...new Set((t.match(/\\b(19|20)\\d{2}\\b/g)||[]).map(Number))].sort();\nconst hasEdu=['bachelor','master','phd','b.tech','m.tech','mba','degree','university','college','iit','nit'].some(k=>low.includes(k));\nconst hasMetrics=/\\d+\\s*%|\\$[\\d,]+|reduced.*\\d|improved.*\\d|increased.*\\d|\\d+\\s*(users|customers|projects|team)/i.test(t);\nconst titles=[...new Set((t.match(/\\b(intern|junior|senior|lead|developer|engineer|designer|analyst|manager|director|full.?stack|front.?end|back.?end|devops|founder|cto|ceo)\\b/gi)||[]))];\nconst yrsExp=years.length>=2?Math.min(Math.max(...years),new Date().getFullYear())-Math.min(...years):0;\nreturn[{json:{...$json,skills,skill_count:skills.length,years,yrs_exp:yrsExp,has_edu:hasEdu,has_metrics:hasMetrics,titles,title_count:titles.length}}];"
       },
       "id": "c2",
-      "name": "4d. Resume NLP Extraction",
+      "name": "4d. Resume: NLP Extraction",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [950, 800]
+      "position": [950, 700]
     },
     {
       "parameters": {
-        "jsCode": "const d=$json;let cs=50,es=30;const flags=[],sug=[];\nif(d.years.length<2){flags.push('No clear timeline found');cs-=15;}else cs+=Math.min(d.years.length*5,20);\nif(d.words<200){flags.push('Resume very brief');cs-=10;}else if(d.words>500)cs+=10;\nif(d.has_edu)cs+=5;\nif(d.skill_count>=10)es+=20;else if(d.skill_count>=5)es+=15;else if(d.skill_count>=1)es+=5;else{flags.push('Few recognizable skills');es-=5;}\nif(d.has_metrics)es+=15;else{flags.push('No quantifiable achievements');sug.push({area:'Quantify Impact',tip:\"Add metrics like 'Reduced latency by 35%'\",impact:'high',score_boost:'+12pts'});}\nif(d.title_count>=3)es+=10;else if(d.title_count>=1)es+=5;\nif(d.yrs_exp>=5)es+=15;else if(d.yrs_exp>=2)es+=10;\nif(d.skill_count>20&&d.words<300){flags.push('Possible keyword stuffing');es-=10;}\nif(d.years.length<2)sug.push({area:'Timeline',tip:'Add dates to each position',impact:'high',score_boost:'+10pts'});\nif(d.skill_count<5)sug.push({area:'Skills',tip:'List technical skills explicitly',impact:'high',score_boost:'+8pts'});\nif(!d.has_edu)sug.push({area:'Education',tip:'Add educational background',impact:'medium',score_boost:'+5pts'});\ncs=Math.max(Math.min(cs,100),0);es=Math.max(Math.min(es,100),0);\nconst score=Math.round(cs*0.45+es*0.55);\nreturn[{json:{signal:'resume',score,consistency_score:cs,experience_score:es,extracted:{skills:d.skills,skill_count:d.skill_count,job_count:d.title_count,education:d.has_edu,years_exp:d.yrs_exp,has_metrics:d.has_metrics},flags,suggestions:sug}}];"
+        "jsCode": "// Resume Scoring — consistency + experience\nconst d=$json;let cs=50,es=30;const flags=[],sug=[];\nif(d.years.length<2){flags.push('No clear timeline found');cs-=15;}else cs+=Math.min(d.years.length*5,20);\nif(d.words<200){flags.push('Resume very brief');cs-=10;}else if(d.words>500)cs+=10;\nif(d.has_edu)cs+=5;\nif(d.skill_count>=10)es+=20;else if(d.skill_count>=5)es+=15;else if(d.skill_count>=1)es+=5;else{flags.push('Few recognizable skills');es-=5;}\nif(d.has_metrics)es+=15;else{flags.push('No quantifiable achievements');sug.push({area:'Quantify Impact',tip:\"Add metrics like 'Reduced latency by 35%'\",impact:'high',score_boost:'+12pts'});}\nif(d.title_count>=3)es+=10;else if(d.title_count>=1)es+=5;\nif(d.yrs_exp>=5)es+=15;else if(d.yrs_exp>=2)es+=10;\nif(d.skill_count>20&&d.words<300){flags.push('Possible keyword stuffing');es-=10;}\nif(d.years.length<2)sug.push({area:'Timeline',tip:'Add dates for each position',impact:'high',score_boost:'+10pts'});\nif(d.skill_count<5)sug.push({area:'Skills',tip:'List technical skills explicitly',impact:'high',score_boost:'+8pts'});\nif(!d.has_edu)sug.push({area:'Education',tip:'Add educational background',impact:'medium',score_boost:'+5pts'});\ncs=Math.max(Math.min(cs,100),0);es=Math.max(Math.min(es,100),0);\nconst score=Math.round(cs*0.45+es*0.55);\nreturn[{json:{signal:'resume',score,consistency_score:cs,experience_score:es,extracted:{skills:d.skills,skill_count:d.skill_count,job_count:d.title_count,education:d.has_edu,years_exp:d.yrs_exp,has_metrics:d.has_metrics},flags,suggestions:sug}}];"
       },
       "id": "c3",
-      "name": "5d. Score Resume",
+      "name": "5d. Resume: Score & Suggest",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1200, 800]
+      "position": [1200, 700]
     },
+
+    {
+      "parameters": {
+        "jsCode": "// LinkedIn Profile Preprocessor — parse sections from pasted profile text\nconst text=$('2. Input Validator & Router').item.json.linkedin_text||'';\nconst lower=text.toLowerCase();\nconst lines=text.split('\\n').filter(l=>l.trim());\n\nconst SECTIONS={about:/\\b(about|summary)\\b/i,experience:/\\b(experience|work)\\b/i,education:/\\b(education|university|college|degree)\\b/i,skills:/\\b(skills|competencies)\\b/i,certifications:/\\b(certifications?|licenses?)\\b/i,recommendations:/\\b(recommendations?)\\b/i,projects:/\\b(projects?)\\b/i};\nconst found=[];\nfor(const[s,p]of Object.entries(SECTIONS)){if(p.test(lower))found.push(s);}\n\nconst hasAbout=found.includes('about')||/passionate|i am|professional with/i.test(lower);\nconst conMatch=text.match(/(\\d+)\\+?\\s*connections/i);\nconst connections=conMatch?conMatch[0]:'unknown';\n\nreturn[{json:{text,lower,lines,line_count:lines.length,sections_found:found,section_count:found.length,has_about:hasAbout,connections}}];"
+      },
+      "id": "e1",
+      "name": "3e. LinkedIn: Parse Profile",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [650, 950]
+    },
+    {
+      "parameters": {
+        "jsCode": "// LinkedIn Entity Extraction — skills, experience entries, education, dates\nconst low=$json.lower,text=$json.text;\nconst SKILLS=['python','javascript','typescript','java','react','node.js','aws','docker','kubernetes','machine learning','nlp','pytorch','tensorflow','solidity','web3','agile','product management','leadership','sql','postgresql','mongodb','figma','data science','pandas','excel','marketing','sales','finance','communication','strategic planning','devops','ci/cd','html','css','next.js','django','flask','fastapi','langchain','supabase'];\nconst skills=SKILLS.filter(s=>low.includes(s));\n\nconst dateRanges=(text.match(/((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\\s,]*\\d{4})\\s*[-–—to\\s]+\\s*((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\\s,]*\\d{4}|present|current)/gi)||[]);\nconst yearRanges=(text.match(/\\b(20\\d{2})\\s*[-–—]+\\s*(20\\d{2}|present|current)\\b/gi)||[]);\nconst expEntries=dateRanges.length+yearRanges.length;\n\nconst years=[...new Set((text.match(/\\b(19|20)\\d{2}\\b/g)||[]).map(Number))].sort();\nconst yrsExp=years.length>=2?Math.min(Math.max(...years),new Date().getFullYear())-Math.min(...years):0;\n\nconst hasEdu=$json.sections_found.includes('education');\nconst hasCerts=$json.sections_found.includes('certifications');\nconst hasRecs=$json.sections_found.includes('recommendations');\n\nreturn[{json:{...$json,skills,skill_count:skills.length,experience_entries:expEntries,years_exp:yrsExp,has_edu:hasEdu,has_certs:hasCerts,has_recs:hasRecs}}];"
+      },
+      "id": "e2",
+      "name": "4e. LinkedIn: Extract Entities",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [950, 950]
+    },
+    {
+      "parameters": {
+        "jsCode": "// LinkedIn Scoring — completeness + experience depth\nconst d=$json;\nlet comp=20,exp=20;\n\n// Completeness\nif(d.lines.length>1)comp+=10;\nif(d.has_about)comp+=15;\nif(d.sections_found.includes('experience'))comp+=20;\nif(d.has_edu)comp+=10;\nif(d.sections_found.includes('skills'))comp+=10;\nif(d.has_certs)comp+=8;\nif(d.has_recs)comp+=7;\ncomp=Math.min(comp,100);\n\n// Experience\nif(d.experience_entries>=4)exp+=25;else if(d.experience_entries>=2)exp+=18;else if(d.experience_entries>=1)exp+=10;\nif(d.skill_count>=15)exp+=20;else if(d.skill_count>=8)exp+=15;else if(d.skill_count>=3)exp+=8;\nif(d.years_exp>=5)exp+=15;else if(d.years_exp>=2)exp+=10;else if(d.years_exp>=1)exp+=5;\nif(d.has_recs)exp+=10;\nconst connNum=parseInt(d.connections)||0;\nif(d.connections.includes('500'))exp+=10;else if(connNum>=200)exp+=8;else if(connNum>=50)exp+=5;\nexp=Math.min(exp,100);\n\nconst score=Math.round(comp*0.45+exp*0.55);\nconst flags=[];if(!d.has_about)flags.push('No About section');if(d.experience_entries===0)flags.push('No dated experience entries');if(d.skill_count<3)flags.push('Very few skills detected');\nconst sug=[];if(!d.has_about)sug.push({area:'About Section',tip:'Write 3-5 sentences summarizing your expertise',impact:'high',score_boost:'+12pts'});if(!d.has_recs)sug.push({area:'Recommendations',tip:'Get 2-3 recommendations from colleagues',impact:'high',score_boost:'+8pts'});if(d.skill_count<8)sug.push({area:'Skills',tip:'Add more skills — LinkedIn allows up to 50',impact:'medium',score_boost:'+6pts'});if(!d.has_certs)sug.push({area:'Certifications',tip:'Add relevant certifications',impact:'medium',score_boost:'+5pts'});\n\nreturn[{json:{signal:'linkedin',score,completeness_score:comp,experience_score:exp,metrics:{sections:d.sections_found,connections:d.connections,skills:d.skill_count,experience_entries:d.experience_entries,years_exp:d.years_exp},flags,suggestions:sug}}];"
+      },
+      "id": "e3",
+      "name": "5e. LinkedIn: Score & Suggest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1200, 950]
+    },
+
+    {
+      "parameters": {
+        "jsCode": "// Certificate Text Preprocessor — normalize OCR output or pasted text\nconst text=$('2. Input Validator & Router').item.json.certificate_text||'';\nconst clean=text.replace(/\\r\\n/g,'\\n').replace(/  +/g,' ').trim();\nconst lower=clean.toLowerCase();\nreturn[{json:{text:clean,lower,char_count:clean.length}}];"
+      },
+      "id": "f1",
+      "name": "3f. Certificate: Preprocessor",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [650, 1200]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Certificate Entity Extraction — institution, course, year, registration\nconst text=$json.text,low=$json.lower;\n\n// Known institutions\nconst INSTS=['iit bombay','iit delhi','iit madras','iit kanpur','iit kharagpur','iit roorkee','iit guwahati','iit hyderabad','nit trichy','nit warangal','nit surathkal','svnit surat','bits pilani','vit vellore','delhi university','mumbai university','anna university','gujarat technological university','gtu','jadavpur university','manipal university','coursera','udemy','edx','google','aws','microsoft','oracle','cisco','harvard','stanford','mit','oxford','cambridge'];\nlet institution=null,recognized=false;\nfor(const i of INSTS){if(low.includes(i)){institution=i;recognized=true;break;}}\nif(!institution){const m=low.match(/(?:university|institute|college)\\s+(?:of\\s+)?[a-z\\s]+/);if(m)institution=m[0].trim();}\n\n// Degree\nconst DEGREES=[{p:/b\\.?\\s*tech/i,t:'B.Tech'},{p:/m\\.?\\s*tech/i,t:'M.Tech'},{p:/b\\.?\\s*e\\.?/i,t:'B.E.'},{p:/mba/i,t:'MBA'},{p:/phd|doctorate/i,t:'PhD'},{p:/diploma/i,t:'Diploma'},{p:/certificate/i,t:'Certificate'},{p:/bachelor/i,t:'Bachelor'},{p:/master/i,t:'Master'}];\nlet degree=null;for(const d of DEGREES){if(d.p.test(text)){degree=d.t;break;}}\n\n// Course\nconst COURSES=[/computer\\s+(?:science|engineering)/i,/information\\s+technology/i,/electronics/i,/mechanical/i,/civil/i,/data\\s+science/i,/artificial\\s+intelligence/i,/business/i,/mathematics/i];\nlet course=null;for(const c of COURSES){const m=text.match(c);if(m){course=m[0];break;}}\n\n// Year & Registration\nconst years=(text.match(/\\b(19|20)\\d{2}\\b/g)||[]).sort().reverse();\nconst year=years[0]||null;\nconst regMatch=text.match(/(?:reg|roll|enrollment|student)\\s*(?:no|number|#)?[.:;\\s]*([A-Z0-9][-A-Z0-9/]{3,20})/i);\nconst regNum=regMatch?regMatch[1]:null;\n\nconst fields=[];if(institution)fields.push('institution');if(course)fields.push('course');if(year)fields.push('year');if(regNum)fields.push('registration');if(degree)fields.push('degree');\n\nreturn[{json:{institution,recognized,degree,course,year,registration:regNum,fields_found:fields,field_count:fields.length,char_count:$json.char_count}}];"
+      },
+      "id": "f2",
+      "name": "4f. Certificate: Extract Entities",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [950, 1200]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Certificate Scoring — institution recognition + document completeness\nconst d=$json;\nlet instScore=20;if(d.institution&&d.recognized)instScore=90;else if(d.institution)instScore=50;\nlet compScore=10+d.field_count*15;if(d.char_count>=500)compScore+=15;else if(d.char_count>=200)compScore+=10;else if(d.char_count>=50)compScore+=5;\ncompScore=Math.min(compScore,100);\nconst score=Math.round(instScore*0.5+compScore*0.5);\n\nconst flags=[];if(!d.institution)flags.push('No institution found');else if(!d.recognized)flags.push('Institution \"'+d.institution+'\" not in recognized database');if(!d.year)flags.push('No year found');if(!d.registration)flags.push('No registration number found');\nconst sug=[];if(!d.recognized)sug.push({area:'Institution',tip:'Provide additional documentation from a recognized institution',impact:'high',score_boost:'+20pts'});if(d.field_count<3)sug.push({area:'Document Quality',tip:'Upload a clearer image or provide the complete certificate',impact:'high',score_boost:'+15pts'});\n\nreturn[{json:{signal:'certificate',score,institution_score:instScore,completeness_score:Math.min(compScore,100),extracted:{institution:d.institution,recognized:d.recognized,degree:d.degree,course:d.course,year:d.year,registration:d.registration,fields_found:d.fields_found},flags,suggestions:sug}}];"
+      },
+      "id": "f3",
+      "name": "5f. Certificate: Score & Suggest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1200, 1200]
+    },
+
     {
       "parameters": { "mode": "combine", "combineBy": "combineAll", "options": {} },
       "id": "d1",
-      "name": "7. Merge All Agents",
+      "name": "7. Merge All Agent Results",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3,
-      "position": [1750, 600]
+      "position": [1750, 700]
     },
     {
       "parameters": {
-        "jsCode": "const items=$input.all();let gh=null,res=null;\nfor(const i of items){if(i.json.signal==='github')gh=i.json;if(i.json.signal==='resume')res=i.json;}\nconst sc=[];if(gh)sc.push({s:'github',w:35,v:gh.score});if(res)sc.push({s:'resume',w:35,v:res.score});\nconst bonus=sc.length>=2?6:2;\nconst tw=sc.reduce((a,x)=>a+x.w,0);\nconst wa=tw>0?sc.reduce((a,x)=>a+x.v*x.w/tw,0):0;\nconst trust=Math.min(Math.round(wa*0.9+bonus),100);\nlet tier='Weak';if(trust>=85)tier='Exceptional';else if(trust>=70)tier='Strong';else if(trust>=50)tier='Average';\nconst desc={Exceptional:'Top candidate. Highly recommended.',Strong:'Solid profile. Ready for interviews.',Average:'Some gaps. Review suggestions.',Weak:'Significant improvements needed.'};\nconst allSug=[...(gh?.suggestions||[]),...(res?.suggestions||[])];allSug.sort((a,b)=>{const o={high:0,medium:1,low:2};return(o[a.impact]||3)-(o[b.impact]||3);});\nreturn[{json:{trust_score:trust,tier,tier_description:desc[tier]||'',signals:sc.map(x=>x.s),breakdown:{github:gh?{score:gh.score,activity:gh.activity_score,contribution:gh.contribution_score,metrics:gh.metrics,flags:gh.flags,suggestions:gh.suggestions}:null,resume:res?{score:res.score,consistency:res.consistency_score,experience:res.experience_score,extracted:res.extracted,flags:res.flags,suggestions:res.suggestions}:null},top_suggestions:allSug.slice(0,5),analysis_id:'n8n-'+Date.now().toString(36),analyzed_at:new Date().toISOString()}}];"
+        "jsCode": "// Trust Score Aggregator — weighted combination of all signals\nconst items=$input.all();let gh=null,res=null,li=null,cert=null;\nfor(const i of items){\n  if(i.json.signal==='github')gh=i.json;\n  if(i.json.signal==='resume')res=i.json;\n  if(i.json.signal==='linkedin')li=i.json;\n  if(i.json.signal==='certificate')cert=i.json;\n}\nconst sc=[];\nif(gh)sc.push({s:'github',w:35,v:gh.score});\nif(res)sc.push({s:'resume',w:35,v:res.score});\nelse if(li)sc.push({s:'linkedin',w:35,v:li.score});\nif(cert)sc.push({s:'certificate',w:20,v:cert.score});\n\nconst bonus=sc.length>=3?10:sc.length>=2?6:2;\nconst tw=sc.reduce((a,x)=>a+x.w,0);\nconst wa=tw>0?sc.reduce((a,x)=>a+x.v*x.w/tw,0):0;\nconst trust=Math.min(Math.round(wa*0.9+bonus),100);\n\nlet tier='Weak';if(trust>=85)tier='Exceptional';else if(trust>=70)tier='Strong';else if(trust>=50)tier='Average';\nconst desc={Exceptional:'Top candidate. Highly recommended.',Strong:'Solid profile. Ready for interviews.',Average:'Some gaps. Review suggestions.',Weak:'Significant improvements needed.'};\n\nconst allSug=[...(gh?.suggestions||[]),...(res?.suggestions||[]),...(li?.suggestions||[]),...(cert?.suggestions||[])];\nallSug.sort((a,b)=>{const o={high:0,medium:1,low:2};return(o[a.impact]||3)-(o[b.impact]||3);});\n\nreturn[{json:{\n  trust_score:trust,tier,tier_description:desc[tier]||'',\n  signals:sc.map(x=>x.s),\n  breakdown:{\n    github:gh?{score:gh.score,activity:gh.activity_score,contribution:gh.contribution_score,metrics:gh.metrics,flags:gh.flags,suggestions:gh.suggestions}:null,\n    resume:res?{score:res.score,consistency:res.consistency_score,experience:res.experience_score,extracted:res.extracted,flags:res.flags,suggestions:res.suggestions}:null,\n    linkedin:li?{score:li.score,completeness:li.completeness_score,experience:li.experience_score,metrics:li.metrics,flags:li.flags,suggestions:li.suggestions}:null,\n    certificate:cert?{score:cert.score,institution:cert.institution_score,completeness:cert.completeness_score,extracted:cert.extracted,flags:cert.flags,suggestions:cert.suggestions}:null\n  },\n  top_suggestions:allSug.slice(0,5),\n  analysis_id:'n8n-'+Date.now().toString(36),\n  analyzed_at:new Date().toISOString()\n}}];"
       },
       "id": "d2",
       "name": "8. Trust Score Aggregator",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [2000, 600]
+      "position": [2050, 700]
     },
     {
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify($json) }}",
-        "options": { "responseHeaders": { "entries": [{ "name": "Content-Type", "value": "application/json" }, { "name": "X-Pipeline", "value": "QuestGuard-n8n" }] } }
+        "options": { "responseHeaders": { "entries": [{ "name": "Content-Type", "value": "application/json" }, { "name": "X-Pipeline", "value": "QuestGuard-n8n-4agents" }] } }
       },
       "id": "d3",
       "name": "9. Return Trust Score",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [2250, 600]
-    },
-    {
-      "parameters": {
-        "jsCode": "// LinkedIn Profile Scraper Agent\n// Uses Scraping Bee API to extract professional data\n// Status: Planned — enable when Scraping Bee API key is available\nreturn [{ json: { signal: 'linkedin', status: 'planned', note: 'Awaiting Scraping Bee integration' } }];"
-      },
-      "id": "e1",
-      "name": "3e. LinkedIn Scraper (Planned)",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [650, 1000],
-      "disabled": true
-    },
-    {
-      "parameters": {
-        "jsCode": "// Certificate OCR Agent\n// Uses EasyOCR to extract text from certificate images\n// Status: Planned — enable when OCR service is deployed\nreturn [{ json: { signal: 'certificate', status: 'planned', note: 'Awaiting OCR service' } }];"
-      },
-      "id": "e2",
-      "name": "3f. Certificate OCR (Planned)",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [650, 1150],
-      "disabled": true
+      "position": [2300, 700]
     }
   ],
   "connections": {
-    "1. Webhook Trigger": { "main": [[{ "node": "2. Input Validator", "type": "main", "index": 0 }]] },
-    "2. Input Validator": { "main": [[
+    "1. Webhook Trigger": { "main": [[{ "node": "2. Input Validator & Router", "type": "main", "index": 0 }]] },
+    "2. Input Validator & Router": { "main": [[
       { "node": "3a. Fetch GitHub User", "type": "main", "index": 0 },
       { "node": "3b. Fetch GitHub Repos", "type": "main", "index": 0 },
       { "node": "3c. Fetch GitHub Events", "type": "main", "index": 0 },
-      { "node": "3d. Resume Preprocessor", "type": "main", "index": 0 },
-      { "node": "3e. LinkedIn Scraper (Planned)", "type": "main", "index": 0 },
-      { "node": "3f. Certificate OCR (Planned)", "type": "main", "index": 0 }
+      { "node": "3d. Resume: Preprocessor", "type": "main", "index": 0 },
+      { "node": "3e. LinkedIn: Parse Profile", "type": "main", "index": 0 },
+      { "node": "3f. Certificate: Preprocessor", "type": "main", "index": 0 }
     ]] },
-    "3a. Fetch GitHub User": { "main": [[{ "node": "4. Merge GitHub Data", "type": "main", "index": 0 }]] },
-    "3b. Fetch GitHub Repos": { "main": [[{ "node": "4. Merge GitHub Data", "type": "main", "index": 1 }]] },
-    "3c. Fetch GitHub Events": { "main": [[{ "node": "4. Merge GitHub Data", "type": "main", "index": 2 }]] },
-    "4. Merge GitHub Data": { "main": [[{ "node": "5. Extract GitHub Metrics", "type": "main", "index": 0 }]] },
-    "5. Extract GitHub Metrics": { "main": [[{ "node": "6. Score GitHub Profile", "type": "main", "index": 0 }]] },
-    "6. Score GitHub Profile": { "main": [[{ "node": "7. Merge All Agents", "type": "main", "index": 0 }]] },
-    "3d. Resume Preprocessor": { "main": [[{ "node": "4d. Resume NLP Extraction", "type": "main", "index": 0 }]] },
-    "4d. Resume NLP Extraction": { "main": [[{ "node": "5d. Score Resume", "type": "main", "index": 0 }]] },
-    "5d. Score Resume": { "main": [[{ "node": "7. Merge All Agents", "type": "main", "index": 1 }]] },
-    "7. Merge All Agents": { "main": [[{ "node": "8. Trust Score Aggregator", "type": "main", "index": 0 }]] },
+    "3a. Fetch GitHub User": { "main": [[{ "node": "4a. Merge GitHub Data", "type": "main", "index": 0 }]] },
+    "3b. Fetch GitHub Repos": { "main": [[{ "node": "4a. Merge GitHub Data", "type": "main", "index": 1 }]] },
+    "3c. Fetch GitHub Events": { "main": [[{ "node": "4a. Merge GitHub Data", "type": "main", "index": 2 }]] },
+    "4a. Merge GitHub Data": { "main": [[{ "node": "5a. GitHub: Extract Metrics", "type": "main", "index": 0 }]] },
+    "5a. GitHub: Extract Metrics": { "main": [[{ "node": "6a. GitHub: Score & Suggest", "type": "main", "index": 0 }]] },
+    "6a. GitHub: Score & Suggest": { "main": [[{ "node": "7. Merge All Agent Results", "type": "main", "index": 0 }]] },
+    "3d. Resume: Preprocessor": { "main": [[{ "node": "4d. Resume: NLP Extraction", "type": "main", "index": 0 }]] },
+    "4d. Resume: NLP Extraction": { "main": [[{ "node": "5d. Resume: Score & Suggest", "type": "main", "index": 0 }]] },
+    "5d. Resume: Score & Suggest": { "main": [[{ "node": "7. Merge All Agent Results", "type": "main", "index": 1 }]] },
+    "3e. LinkedIn: Parse Profile": { "main": [[{ "node": "4e. LinkedIn: Extract Entities", "type": "main", "index": 0 }]] },
+    "4e. LinkedIn: Extract Entities": { "main": [[{ "node": "5e. LinkedIn: Score & Suggest", "type": "main", "index": 0 }]] },
+    "5e. LinkedIn: Score & Suggest": { "main": [[{ "node": "7. Merge All Agent Results", "type": "main", "index": 2 }]] },
+    "3f. Certificate: Preprocessor": { "main": [[{ "node": "4f. Certificate: Extract Entities", "type": "main", "index": 0 }]] },
+    "4f. Certificate: Extract Entities": { "main": [[{ "node": "5f. Certificate: Score & Suggest", "type": "main", "index": 0 }]] },
+    "5f. Certificate: Score & Suggest": { "main": [[{ "node": "7. Merge All Agent Results", "type": "main", "index": 3 }]] },
+    "7. Merge All Agent Results": { "main": [[{ "node": "8. Trust Score Aggregator", "type": "main", "index": 0 }]] },
     "8. Trust Score Aggregator": { "main": [[{ "node": "9. Return Trust Score", "type": "main", "index": 0 }]] }
   },
   "settings": { "executionOrder": "v1" },
