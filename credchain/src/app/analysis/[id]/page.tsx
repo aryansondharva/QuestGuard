@@ -192,9 +192,9 @@ export default function AnalysisResultPage() {
                   </div>
                 ))}
               </div>
-              {(data.breakdown.github.metrics.languages as string[])?.length > 0 && (
+              {(data.breakdown.github.metrics.languages?.length ?? 0) > 0 && (
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {(data.breakdown.github.metrics.languages as string[]).map((lang: string) => (
+                  {data.breakdown.github.metrics.languages!.map((lang) => (
                     <span key={lang} className="px-3 py-1 rounded-full bg-gray-100 text-xs font-medium text-gray-600">
                       {lang}
                     </span>
