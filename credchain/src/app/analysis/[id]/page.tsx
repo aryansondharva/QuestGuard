@@ -8,6 +8,7 @@ import {
   Github, FileText, Loader2, Share2, Sparkles, ChevronRight
 } from 'lucide-react';
 import { getAnalysis, type TrustScoreResponse } from '@/lib/api';
+import { mintTrustScore } from '@/lib/eas';
 import TrustScoreCircle from '@/components/TrustScoreCircle';
 import ScoreBar from '@/components/ScoreBar';
 import SuggestionCard from '@/components/SuggestionCard';
@@ -20,6 +21,8 @@ export default function AnalysisResultPage() {
   const [data, setData] = useState<TrustScoreResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [showQR, setShowQR] = useState(false);
+  const [isMinting, setIsMinting] = useState(false);
+  const [attestationUid, setAttestationUid] = useState<string | null>(null);
 
   useEffect(() => {
     if (id) {
@@ -50,8 +53,25 @@ export default function AnalysisResultPage() {
     }
   };
 
-  const handleClaimScore = () => {
-    toast.success('Blockchain attestation will be available after integration!');
+  const handleClaimScore = async () => {
+    if (!data) return;
+    setIsMinting(true);
+    try {
+      const uid = await mintTrustScore({
+        name: "QuestGuard User", // Fallback name if needed
+        trustScore: data.trust_score,
+        githubScore: data.breakdown.github?.score || 0,
+        resumeScore: data.breakdown.resume?.score || 0,
+        certScore: data.breakdown.certificate?.score || 0,
+        tier: data.tier,
+      });
+      setAttestationUid(uid);
+      toast.success('Successfully minted Trust Score on Sepolia!');
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to mint. Make sure MetaMask is on Sepolia.');
+    } finally {
+      setIsMinting(false);
+    }
   };
 
   if (loading) {
@@ -167,7 +187,7 @@ export default function AnalysisResultPage() {
                   { label: 'PRs', value: data.breakdown.github.metrics.total_prs },
                 ].map((metric) => (
                   <div key={metric.label} className="bg-gray-50 rounded-xl p-3 text-center">
-                    <div className="text-xl font-bold text-gray-900">{metric.value}</div>
+                    <div className="text-xl font-bold text-gray-900">{metric.value as React.ReactNode}</div>
                     <div className="text-[10px] text-gray-500 font-medium uppercase tracking-wider">{metric.label}</div>
                   </div>
                 ))}
@@ -224,10 +244,25 @@ export default function AnalysisResultPage() {
           <div className="grid grid-cols-2 gap-3">
             <button
               onClick={handleClaimScore}
-              className="flex items-center justify-center gap-2 px-5 py-4 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-200 transition-all duration-300 hover:-translate-y-0.5"
+              disabled={isMinting || !!attestationUid}
+              className="flex items-center justify-center gap-2 px-5 py-4 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-200 transition-all duration-300 hover:-translate-y-0.5 disabled:opacity-70 disabled:hover:translate-y-0"
             >
-              <Wallet className="w-5 h-5" />
-              Claim on Chain
+              {isMinting ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Minting...
+                </>
+              ) : attestationUid ? (
+                <>
+                  <Wallet className="w-5 h-5" />
+                  Claimed
+                </>
+              ) : (
+                <>
+                  <Wallet className="w-5 h-5" />
+                  Claim on Blockchain
+                </>
+              )}
             </button>
             <button
               onClick={() => setShowQR(!showQR)}
@@ -237,6 +272,20 @@ export default function AnalysisResultPage() {
               {showQR ? 'Hide QR' : 'Generate QR'}
             </button>
           </div>
+
+          {attestationUid && (
+            <div className="mb-4 mt-2 p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-center animate-in fade-in slide-in-from-top-4">
+              <p className="text-sm font-semibold text-emerald-800 mb-1">Score Successfully Minted!</p>
+              <a
+                href={`https://sepolia.easscan.org/attestation/view/${attestationUid}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs text-indigo-600 hover:text-indigo-800 hover:underline break-all"
+              >
+                View on EAS Explorer: {attestationUid}
+              </a>
+            </div>
+          )}
 
           <button
             onClick={handleShare}
