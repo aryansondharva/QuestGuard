@@ -1,0 +1,7 @@
+﻿  origin/HEAD -> origin/main
+  origin/akatsuki
+  origin/feature/credchain-mvp
+  origin/main
+  origin/plan/pivot-broad-verification
+  origin/plan/trust-score-final
+  origin/plan/unified-hackathon-plan

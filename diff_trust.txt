@@ -1,0 +1,10 @@
+﻿.env.example
+.gitignore
+BUILD_PLAN.md
+CLAUDE.md
+FEATURES.md
+MASTER_PLAN.md
+PRD.md
+SERVICES.md
+STITCH_PROMPT.md
+TRD.md
