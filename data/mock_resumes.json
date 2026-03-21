@@ -1,0 +1,17 @@
+[
+  {
+    "id": "resume_1",
+    "type": "good_resume",
+    "text": "Senior Full Stack Developer\n\nExperience:\n- Google (2020 - Present): Led a team of 4 engineers to build the new payments infrastructure. Used Go and TypeScript. Increased throughput by 40%.\n- Microsoft (2018 - 2020): Developed features for Teams. Handled millions of concurrent users using C# and React.\n\nEducation:\n- B.Tech in Computer Science, SVNIT, Surat (2014-2018)\n\nSkills: TypeScript, Go, C#, React, Node.js, Kubernetes"
+  },
+  {
+    "id": "resume_2",
+    "type": "suspicious_resume",
+    "text": "Blockchain Expert & AI Visionary\n\nExperience:\n- CTO at Stealth Startup (2021 - Present): Built a decentralized hyper-ledger AI. 10x'd growth over 3 years.\n- Web3 Developer (2019 - 2020): Used blockchain to disrupt the food industry.\n\nEducation:\n- Master Hacker, Self Taught (2018)\n\nSkills: Crypto, ChatGPT, Prompts, HTML"
+  },
+  {
+    "id": "resume_3",
+    "type": "gaps_resume",
+    "text": "Frontend Developer\n\nExperience:\n- Acme Corp (Jan 2020 - March 2021): Built React components for e-commerce website.\n- Beta Inc (Dec 2022 - Aug 2023): Junior UI engineer. Fixed bugs.\n\nEducation:\n- B.Sc IT (2016-2019)\n\nSkills: React, HTML, CSS, JavaScript"
+  }
+]
