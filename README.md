@@ -70,6 +70,16 @@ graph TD
 | **Blockchain** | Polygon / Sepolia (EAS Contract: `0xC2679fBD37d5...`) |
 | **QR Handling** | `qrcode.react`, `html5-qrcode` |
 
+## 🤖 n8n Workflow Automation
+
+We use **n8n** as our core orchestration engine to process credentials intelligently without overloading the frontend backend. 
+
+1. **Webhook Trigger:** Frontend submits `github_username` or `resume_text` to the n8n webhook (`N8N_analysis_webhook`).
+2. **Data Enrichment (HTTP Nodes):** n8n sequentially calls the GitHub API (GraphQL + REST) to gather all raw metrics.
+3. **AI Agents (LLM Nodes):** We route the raw text/data to specialized AI nodes (e.g., OpenAI or local models) customized for strict JSON output grading.
+4. **Scoring Nodes (Code Nodes):** Custom JavaScript processes the normalized AI output, flags discrepancies, and calculates the exact Trust Score using our weighted formulas.
+5. **Response:** Webhook replies back to the Next.js frontend with the fully formed `TrustScoreResponse` object.
+
 ## 🧠 How the AI Works
 
 ### GitHub Analysis
@@ -107,18 +117,27 @@ graph TD
    npm install
    ```
 
-3. Setup Environment Variables:
-   - Create a `.env.local` file and add:
-     ```env
-     NEXT_PUBLIC_SUPABASE_URL=https://zjidpcnbofpqczyxkdvb.supabase.co
-     NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI...[your_anon_key]
-     NEXT_PUBLIC_EAS_CONTRACT_ADDRESS=0xC2679fBD37d54388Ce493F1DB75320D236e1815e
-     NEXT_PUBLIC_SCHEMA_UID=0x0000000000000000000000000000000000000000000000000000000000000000
-     NEXT_PUBLIC_RPC_URL=https://ethereum-sepolia-rpc.publicnode.com
-     NEXT_PUBLIC_API_URL=http://localhost:8000
-     ```
+### Setup Environment Variables
 
-4. Run the development server:
+Create a `.env.local` inside the `credchain` directory:
+```env
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_VERCEL_URL=https://tech-assassin.vercel.app
+
+NEXT_PUBLIC_SUPABASE_URL=https://zjidpcnbofpqczyxkdvb.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI...[your_anon_key]
+
+NEXT_PUBLIC_EAS_CONTRACT_ADDRESS=0xC2679fBD37d54388Ce493F1DB75320D236e1815e
+NEXT_PUBLIC_SCHEMA_UID=0x0000000000000000000000000000000000000000000000000000000000000000 # Update when available
+NEXT_PUBLIC_RPC_URL=https://ethereum-sepolia-rpc.publicnode.com
+NEXT_PUBLIC_CHAIN_ID=11155111
+
+NEXT_PUBLIC_API_URL=http://localhost:8000
+N8N_analysis_webhook=your_n8n_webhook_url
+```
+
+4. **Verify the Application Runs:**
+   Start the Next.js development server:
    ```bash
    npm run dev
    ```
@@ -133,7 +152,7 @@ graph TD
 
 | Trust Score Result | Submission Hub | Dashboard View | Output QR Scan |
 | :---: | :---: | :---: | :---: |
-| ![Trust Score Placeholder](credchain/public/landing_page_ui.png) | ![Hub Placeholder](credchain/public/submit_hub_ui.png) | ![Dashboard Placeholder](credchain/public/dashboard_ui.png) | ![Scan Placeholder](credchain/public/scan_ui.png) |
+| ![Trust Score Placeholder](public/landing_page_ui.png) | ![Hub Placeholder](public/submit_hub_ui.png) | ![Dashboard Placeholder](public/dashboard_ui.png) | ![Scan Placeholder](public/scan_ui.png) |
 
 ---
 
