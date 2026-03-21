@@ -1,0 +1,4 @@
+﻿4f1bfa3 docs: add MASTER_PLAN.md ΓÇö final Trust Score pivot with full team instructions
+33f5d9d Merge pull request #7 from DotSlash-9-0/plan/unified-hackathon-plan
+9264a8a docs: unify QuestGuard + CredChain plans into single hackathon blueprint
+0aea978 first
