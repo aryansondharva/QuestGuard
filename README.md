@@ -143,8 +143,8 @@ Built during **DotSlash 9.0 Hackathon — March 2026** at SVNIT.
 | Name | Role |
 |------|------|
 | **Abid** | AI Engineer & Architect |
-| **Ayush** | Frontend Lead |
-| **Person 2** | Blockchain Engineer |
+| **Ayush** | Blockchain Engineer/architech |
+| **Person 2** | Frontend Lead |
 | **Person 4** | Data, Documentation & Integrations |
 
 ---
