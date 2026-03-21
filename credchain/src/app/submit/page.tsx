@@ -1,12 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { Github, FileText, Award, ArrowRight, Sparkles } from 'lucide-react';
+import { Github, FileText, Award, ArrowRight, Sparkles, Linkedin } from 'lucide-react';
 
 export default function SubmitPage() {
   return (
     <div className="min-h-screen py-12 sm:py-20">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6">
         {/* Header */}
         <div className="text-center mb-12">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-50 border border-indigo-100 mb-4">
@@ -22,7 +22,7 @@ export default function SubmitPage() {
         </div>
 
         {/* Signal Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6">
           {/* Combined */}
           <Link
             href="/submit/combined"
@@ -83,8 +83,28 @@ export default function SubmitPage() {
             </div>
           </Link>
 
+          {/* LinkedIn (Stretch) */}
+          <div className="group bg-white rounded-2xl shadow-md border border-gray-100 p-6 opacity-60 pointer-events-none relative overflow-hidden">
+            <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-cyan-100 text-cyan-700 text-[10px] font-bold uppercase tracking-wider">
+              Coming Soon
+            </div>
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-200 mb-5">
+              <Linkedin className="w-8 h-8 text-white" />
+            </div>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">Connect LinkedIn</h3>
+            <p className="text-sm text-gray-600 leading-relaxed mb-4">
+              Authorize LinkedIn using OAuth to verify current employment and automated endorsements.
+            </p>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-cyan-500 bg-cyan-50 px-3 py-1 rounded-full">
+                15% weight
+              </span>
+              <ArrowRight className="w-5 h-5 text-gray-300" />
+            </div>
+          </div>
+
           {/* Certificate (Stretch) */}
-          <div className="group bg-white rounded-2xl shadow-md border border-gray-100 p-6 opacity-60 relative overflow-hidden">
+          <div className="group bg-white rounded-2xl shadow-md border border-gray-100 p-6 opacity-60 pointer-events-none relative overflow-hidden">
             <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase tracking-wider">
               Coming Soon
             </div>
