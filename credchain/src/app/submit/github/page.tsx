@@ -122,10 +122,20 @@ export default function GitHubSubmitPage() {
 
             <button
               type="submit"
-              className="w-full mt-6 flex items-center justify-center gap-2 px-6 py-4 rounded-xl text-base font-semibold text-white bg-gradient-to-r from-gray-800 to-gray-900 hover:from-gray-900 hover:to-black shadow-lg shadow-gray-300 transition-all duration-300 hover:-translate-y-0.5"
+              disabled={loading}
+              className="w-full mt-6 flex items-center justify-center gap-2 px-6 py-4 rounded-xl text-base font-semibold text-white bg-gradient-to-r from-gray-800 to-gray-900 hover:from-gray-900 hover:to-black shadow-lg shadow-gray-300 transition-all duration-300 hover:-translate-y-0.5 disabled:opacity-70 disabled:hover:translate-y-0"
             >
-              <Search className="w-5 h-5" />
-              Analyze Profile
+              {loading ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Analyzing...
+                </>
+              ) : (
+                <>
+                  <Search className="w-5 h-5" />
+                  Analyze Profile
+                </>
+              )}
             </button>
           </form>
         ) : (

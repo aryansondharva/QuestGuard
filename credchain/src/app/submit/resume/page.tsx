@@ -129,11 +129,20 @@ Software Engineer with 5+ years of experience in full-stack development. Led a t
 
             <button
               type="submit"
-              disabled={wordCount < 20}
+              disabled={loading || wordCount < 20}
               className="w-full mt-6 flex items-center justify-center gap-2 px-6 py-4 rounded-xl text-base font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 shadow-lg shadow-blue-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 hover:-translate-y-0.5"
             >
-              <Search className="w-5 h-5" />
-              Analyze Resume
+              {loading ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Analyzing...
+                </>
+              ) : (
+                <>
+                  <Search className="w-5 h-5" />
+                  Analyze Resume
+                </>
+              )}
             </button>
           </form>
         ) : (

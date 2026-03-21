@@ -6,6 +6,9 @@ import Link from 'next/link';
 import TrustScoreCircle from '@/components/TrustScoreCircle';
 import { getStoredAnalyses, getAnalysis, type TrustScoreResponse, getTierColor } from '@/lib/api';
 import QRGenerator from '@/components/QRGenerator';
+import toast from 'react-hot-toast';
+
+import Skeleton from '@/components/Skeleton';
 
 export default function DashboardPage() {
   const [analyses, setAnalyses] = useState<any[]>([]);
@@ -19,12 +22,10 @@ export default function DashboardPage() {
 
   const loadDashboardData = async () => {
     try {
-      // For MVP, we load from local storage mock history
       const history = getStoredAnalyses();
       setAnalyses(history);
 
       if (history.length > 0) {
-        // Load the full details of the most recent analysis
         const latest = await getAnalysis(history[0].id);
         if (latest) {
           setLatestAnalysis(latest);
@@ -32,6 +33,7 @@ export default function DashboardPage() {
       }
     } catch (err) {
       console.error('Error loading dashboard:', err);
+      toast.error('Failed to load dashboard data');
     } finally {
       setLoading(false);
     }
@@ -47,22 +49,22 @@ export default function DashboardPage() {
     <div className="min-h-screen py-12 sm:py-20">
       <div className="max-w-4xl mx-auto px-4 sm:px-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10">
           <div>
             <div className="flex items-center gap-2 mb-2">
               <LayoutDashboard className="w-5 h-5 text-indigo-500" />
               <span className="text-sm font-medium text-indigo-600">Candidate Dashboard</span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-bold text-gray-900">
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
               My Profile
             </h1>
-            <p className="text-gray-600 mt-1">
-              Track your Trust Score and view your analysis history
+            <p className="text-gray-600 mt-2">
+              Track your verified credentials and hiring Trust Score
             </p>
           </div>
           <Link
             href="/submit"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-medium text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-200 transition-all duration-300 hover:-translate-y-0.5"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl text-sm font-bold text-white bg-gray-900 hover:bg-black shadow-xl shadow-gray-200 transition-all duration-300 hover:-translate-y-0.5"
           >
             <Plus className="w-4 h-4" />
             New Analysis
@@ -70,26 +72,37 @@ export default function DashboardPage() {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-pulse">
-            <div className="md:col-span-1 bg-white rounded-3xl shadow-md border border-gray-100 p-8 h-80" />
-            <div className="md:col-span-2 bg-white rounded-2xl shadow-md border border-gray-100 p-6 h-80" />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="md:col-span-1 space-y-4">
+              <Skeleton className="h-80 w-full rounded-[2rem]" />
+            </div>
+            <div className="md:col-span-2 space-y-4">
+               <Skeleton className="h-20 w-full rounded-2xl" />
+               <Skeleton className="h-64 w-full rounded-2xl" />
+            </div>
           </div>
         ) : analyses.length === 0 ? (
           /* Empty State */
-          <div className="text-center py-16 bg-white rounded-3xl shadow-md border border-gray-100">
-            <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-indigo-50 flex items-center justify-center">
-              <TrendingUp className="w-10 h-10 text-indigo-300" />
+          <div className="text-center py-20 bg-white rounded-[3rem] shadow-xl shadow-indigo-100/40 border border-indigo-50 relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-50 rounded-full -mr-16 -mt-16 blur-3xl opacity-50" />
+            <div className="absolute bottom-0 left-0 w-32 h-32 bg-purple-50 rounded-full -ml-16 -mb-16 blur-3xl opacity-50" />
+            
+            <div className="relative">
+              <div className="w-24 h-24 mx-auto mb-6 rounded-3xl bg-gradient-to-br from-indigo-50 to-purple-50 flex items-center justify-center rotate-3 border border-indigo-100 shadow-inner">
+                <Award className="w-12 h-12 text-indigo-500 -rotate-3" />
+              </div>
+              <h3 className="text-2xl font-black text-gray-900 mb-3">Your Journey Starts Here</h3>
+              <p className="text-gray-500 mb-8 max-w-sm mx-auto leading-relaxed">
+                You haven&apos;t generated any trust signals yet. Analyze your first signal to see where you stand in the talent market.
+              </p>
+              <Link
+                href="/submit"
+                className="inline-flex items-center gap-2 px-10 py-5 rounded-2xl text-base font-bold text-white bg-gradient-to-r from-indigo-600 to-indigo-800 shadow-2xl shadow-indigo-200 hover:-translate-y-1 transition-all duration-300"
+              >
+                Analyze My First Signal
+                <ArrowRight className="w-5 h-5 ml-1" />
+              </Link>
             </div>
-            <h3 className="text-lg font-bold text-gray-900 mb-2">No Analyses Yet</h3>
-            <p className="text-gray-500 mb-6 max-w-sm mx-auto">
-              Get your first Trust Score by analyzing your GitHub profile or resume.
-            </p>
-            <Link
-              href="/submit"
-              className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl text-base font-semibold text-white bg-gradient-to-r from-indigo-500 to-purple-600 shadow-xl shadow-indigo-200 hover:-translate-y-0.5 transition-all"
-            >
-              Get Started Now
-            </Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
