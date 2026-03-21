@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+venv/
+__pycache__/
+*.pyc
+
+# Environment variables (NEVER commit these)
+.env
+.env.local
+.env.production
+.env.*.local
+
+# Build outputs
+.next/
+out/
+dist/
+build/
+artifacts/
+cache/
+typechain-types/
+
+# ML model artifacts (too large for git — share via cloud)
+ml-pipeline/models/*.joblib
+ml-pipeline/models/*.pkl
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# ZK artifacts (large files)
+zk-circuits/*.wasm
+zk-circuits/*.zkey
+zk-circuits/*.wtns
+
+# Logs
+*.log
+npm-debug.log*
+
+# Coverage
+coverage/
+.nyc_output/
+htmlcov/

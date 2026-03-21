@@ -1,106 +1,175 @@
-# CredChain MVP — Services & Tools Reference
+# QuestGuard — Services & Tools Reference
 
-## 🔗 Blockchain
+## Blockchain
 
-### Polygon Mumbai Testnet
-- Network for deploying and testing EAS attestations
-- Free testnet MATIC from faucet: https://faucet.polygon.technology
-- RPC URL: `https://rpc-mumbai.maticvigil.com`
-- Chain ID: `80001`
+### Polygon Amoy Testnet (NOT Mumbai — Mumbai is DEPRECATED)
+| Property | Value |
+|----------|-------|
+| Network Name | Polygon Amoy Testnet |
+| Chain ID | `80002` |
+| RPC URL | `https://rpc-amoy.polygon.technology` |
+| Block Explorer | `https://amoy.polygonscan.com` |
+| Currency | MATIC (test) |
+| Faucet | https://faucet.polygon.technology (select Amoy) |
 
-### Ethereum Attestation Service (EAS)
-- Purpose: Issue and verify on-chain credentials
-- Polygon Mumbai EAS contract: `0xaEF4103A04090071165F78D45D83A0C0782c2B2A`
-- SDK: `@ethereum-attestation-service/eas-sdk`
-- Docs: https://docs.attest.sh
+### MetaMask Setup
+1. Open MetaMask → Settings → Networks → Add Network
+2. Enter Amoy details from table above
+3. Get test MATIC from faucet
+4. Switch to Amoy network before interacting with QuestGuard
+
+### Smart Contracts (Custom Solidity — NOT EAS)
+- `CredentialRegistry.sol` — credential issuance + verification + revocation
+- `ReputationScore.sol` — employer/developer ratings (stretch)
+- Framework: Hardhat (TypeScript)
+- Base contracts: OpenZeppelin (access control)
 
 ```bash
-npm install @ethereum-attestation-service/eas-sdk
+cd contracts
+npm install @openzeppelin/contracts @nomicfoundation/hardhat-toolbox
+npx hardhat compile
+npx hardhat test
+npx hardhat run scripts/deploy.ts --network amoy
 ```
 
 ---
 
-## 🗄️ Backend
+## Backend (ML API)
 
-### Supabase
-- Purpose: PostgreSQL database + Auth + Edge Functions
-- Free tier sufficient for MVP
+### Python FastAPI
+- Purpose: ML model serving + code analysis + QR signing
+- Runs on: Render (production) / localhost:8000 (dev)
+
+```bash
+cd backend
+python -m venv venv
+source venv/bin/activate  # or `venv\Scripts\activate` on Windows
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+
+### Key Python Libraries
+| Library | Purpose |
+|---------|---------|
+| `fastapi` | Async REST API framework |
+| `uvicorn` | ASGI server |
+| `scikit-learn` | ML model (RandomForest) |
+| `joblib` | Model serialization |
+| `numpy` | Numerical operations |
+| `eth-account` | ECDSA signing for QR payloads |
+| `pydantic` | Request/response validation |
+
+---
+
+## Frontend
+
+### Next.js 14
+- Purpose: Web application (App Router, TypeScript, SSR)
+- Hosted on: Vercel
+
+```bash
+cd frontend
+npm install
+npm run dev    # localhost:3000
+```
+
+### Key Frontend Libraries
+| Library | Purpose | Install |
+|---------|---------|---------|
+| `ethers` v6 | Blockchain interaction + wallet | `npm i ethers` |
+| `qrcode` | QR code generation | `npm i qrcode` |
+| `html5-qrcode` | QR code scanning via camera | `npm i html5-qrcode` |
+| `framer-motion` | Animations | `npm i framer-motion` |
+| `tailwindcss` | Styling (included in Next.js setup) | — |
+
+---
+
+## Database
+
+### Supabase (Metadata Only)
+- Purpose: User profiles, analysis result caching, off-chain data
+- NOT used for credential storage (credentials live on-chain)
+- Free tier sufficient for hackathon
 - Setup: https://supabase.com
-- Used for: user records, credential UIDs, employer ratings
 
 ```bash
 npm install @supabase/supabase-js
 ```
 
----
-
-## 🌐 Hosting
-
-### Vercel
-- Purpose: Frontend deployment (Next.js)
-- Free tier sufficient
-- Connect GitHub repo → auto-deploy
-- Setup: https://vercel.com
+### Tables
+| Table | Purpose |
+|-------|---------|
+| `users` | id, wallet_address, created_at |
+| `analyses` | id, code_hash, quality_score, metrics, created_at |
+| `ratings` | id, employer_address, rating, review, created_at |
 
 ---
 
-## 📦 Key Libraries
+## Deployment
 
-| Library | Purpose | Install |
-|---|---|---|
-| `ethers` | Blockchain interaction | `npm i ethers` |
-| `wagmi` | React wallet hooks | `npm i wagmi` |
-| `@ethereum-attestation-service/eas-sdk` | EAS credential operations | `npm i @ethereum-attestation-service/eas-sdk` |
-| `qrcode.react` | QR code generation | `npm i qrcode.react` |
-| `html5-qrcode` | QR code scanning via camera | `npm i html5-qrcode` |
-| `@supabase/supabase-js` | Supabase client | `npm i @supabase/supabase-js` |
+| Layer | Platform | Setup |
+|-------|----------|-------|
+| Frontend | Vercel | Connect GitHub repo → auto-deploy on push |
+| Backend API | Render | Create Web Service → connect repo → set start command |
+| Smart Contracts | Polygon Amoy | Deploy via Hardhat scripts |
 
----
+### Render Setup (Backend)
+- Build command: `pip install -r requirements.txt`
+- Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Root directory: `backend`
 
-## 📁 Storage (Optional)
-
-### IPFS via Pinata
-- Purpose: Store credential metadata off-chain
-- Free tier: 1GB
-- SDK: `@pinata/sdk`
-- Setup: https://pinata.cloud
-
-### Web3.Storage (Alternative)
-- Free decentralized storage
-- Setup: https://web3.storage
+### Vercel Setup (Frontend)
+- Framework: Next.js (auto-detected)
+- Root directory: `frontend`
+- Environment variables: set in Vercel dashboard
 
 ---
 
-## 🎨 UI
+## Environment Variables
 
-### Stitch by Antigravity
-- Purpose: Rapid UI generation from prompt
-- Use the master prompt in `STITCH_PROMPT.md`
-- Output: Tailwind-based Next.js components
-
-### Tailwind CSS
-- Utility-first CSS framework
-- Already included in Next.js setup
-
----
-
-## 🔑 Environment Variables
-
-Create a `.env.local` file in your Next.js project:
-
+### Backend (.env)
 ```env
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-NEXT_PUBLIC_EAS_CONTRACT_ADDRESS=0xaEF4103A04090071165F78D45D83A0C0782c2B2A
-NEXT_PUBLIC_SCHEMA_UID=your_registered_schema_uid
-NEXT_PUBLIC_RPC_URL=https://rpc-mumbai.maticvigil.com
+ISSUER_PRIVATE_KEY=0x...              # ECDSA key for QR signing
+POLYGON_RPC_URL=https://rpc-amoy.polygon.technology
+CONTRACT_ADDRESS=0x...                 # After deployment
+MODEL_PATH=../ml-pipeline/models/quality_model.joblib
+ALLOWED_ORIGINS=http://localhost:3000,https://your-app.vercel.app
+```
+
+### Frontend (.env.local)
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8000
+NEXT_PUBLIC_CONTRACT_ADDRESS=0x...
+NEXT_PUBLIC_POLYGON_RPC=https://rpc-amoy.polygon.technology
+NEXT_PUBLIC_CHAIN_ID=80002
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_key
 ```
 
 ---
 
-## 🚰 Testnet Faucets
+## ZK Proofs (Stretch Goal)
 
-| Network | Faucet URL |
-|---|---|
-| Polygon Mumbai MATIC | https://faucet.polygon.technology |
-| Alternative Mumbai faucet | https://mumbaifaucet.com |
+### circom + snarkjs
+- Purpose: Zero-knowledge proof — prove score > threshold without revealing score
+- Tutorial: https://docs.circom.io
+- snarkjs: https://github.com/iden3/snarkjs
+
+```bash
+cd zk-circuits
+npm install circom snarkjs
+```
+
+---
+
+## Useful Links
+| Resource | URL |
+|----------|-----|
+| Polygon Amoy Faucet | https://faucet.polygon.technology |
+| Polygon Amoy Explorer | https://amoy.polygonscan.com |
+| Hardhat Docs | https://hardhat.org/docs |
+| OpenZeppelin Contracts | https://docs.openzeppelin.com/contracts |
+| FastAPI Docs | https://fastapi.tiangolo.com |
+| ethers.js v6 Docs | https://docs.ethers.org/v6 |
+| scikit-learn Docs | https://scikit-learn.org/stable |
+| Next.js Docs | https://nextjs.org/docs |
