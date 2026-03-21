@@ -142,6 +142,11 @@ function computeMetrics(user: GitHubUser, repos: GitHubRepo[], events: GitHubEve
   for (const e of pushEvents) {
     totalCommitsRecent += (e.payload?.commits as unknown[] || []).length;
   }
+  // PR-based contributors (like those who contribute to external repos)
+  // have most activity as PRs, not pushes. Count PRs as equivalent to commits.
+  // Each PR represents significant work — often more than a single push.
+  const prContribEstimate = prEvents.length * 3; // Each PR ~ 3 commits worth
+  totalCommitsRecent = Math.max(totalCommitsRecent, totalCommitsRecent + prContribEstimate);
 
   const activeWeeks = new Set<number>();
   for (const e of events) {

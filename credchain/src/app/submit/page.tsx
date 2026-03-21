@@ -6,7 +6,7 @@ import { Github, FileText, Award, ArrowRight, Sparkles, Linkedin } from 'lucide-
 export default function SubmitPage() {
   return (
     <div className="min-h-screen py-12 sm:py-20">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6">
         {/* Header */}
         <div className="text-center mb-12">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-50 border border-indigo-100 mb-4">
@@ -22,7 +22,7 @@ export default function SubmitPage() {
         </div>
 
         {/* Signal Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6">
           {/* Combined */}
           <Link
             href="/submit/combined"
@@ -83,27 +83,27 @@ export default function SubmitPage() {
             </div>
           </Link>
 
-          {/* LinkedIn (Coming Soon) */}
-          <div className="group bg-white rounded-2xl shadow-md border border-gray-100 p-6 opacity-60 pointer-events-none relative overflow-hidden">
-            <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-sky-100 text-sky-700 text-[10px] font-bold uppercase tracking-wider">
-              Coming Soon
-            </div>
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-200 mb-5">
+          {/* LinkedIn */}
+          <Link
+            href="/submit/linkedin"
+            className="group bg-white rounded-2xl shadow-md hover:shadow-xl border border-gray-100 p-6 transition-all duration-300 hover:-translate-y-1 cursor-pointer"
+          >
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-200 mb-5 group-hover:scale-110 transition-transform duration-300">
               <Linkedin className="w-8 h-8 text-white" />
             </div>
-            <h3 className="text-lg font-bold text-gray-900 mb-2">LinkedIn Profile</h3>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">Analyze LinkedIn</h3>
             <p className="text-sm text-gray-600 leading-relaxed mb-4">
-              Import your LinkedIn profile to verify employment history, endorsements, and connections.
+              Paste your LinkedIn profile text. We verify employment history and professional credibility.
             </p>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-sky-500 bg-sky-50 px-3 py-1 rounded-full">
-                Planned
+              <span className="text-xs font-medium text-cyan-500 bg-cyan-50 px-3 py-1 rounded-full">
+                15% weight
               </span>
-              <ArrowRight className="w-5 h-5 text-gray-300" />
+              <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-cyan-500 group-hover:translate-x-1 transition-all" />
             </div>
-          </div>
+          </Link>
 
-          {/* Certificate (Coming Soon) */}
+          {/* Certificate (Stretch) */}
           <div className="group bg-white rounded-2xl shadow-md border border-gray-100 p-6 opacity-60 pointer-events-none relative overflow-hidden">
             <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase tracking-wider">
               Coming Soon

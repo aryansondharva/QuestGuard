@@ -65,20 +65,24 @@ graph TD
 
 ## 🛠️ Tech Stack
 
-| Layer | Technology | Role |
-|-------|-----------|------|
-| **Frontend** | Next.js 15 (App Router) | High-performance dashboard & QR generator |
-| **Orchestration** | **n8n** | Asynchronous agentic workflow management |
-| **Database** | Supabase (PostgreSQL) | Historical analysis storage & RLS security |
-| **Blockchain** | EAS (Sepolia Testnet) | Immutable on-chain trust attestations |
-| **AI/NLP** | OpenAI / FastAPI | Behavior analysis & Timeline verification |
-| **QR Handling** | `html5-qrcode` | Real-time offline verification |
+| Layer | Technology |
+|-------|-----------|
+| **Frontend** | Next.js 15, React 19, Tailwind CSS v4, Lucide Icons |
+| **Backend/Auth**| Supabase (PostgreSQL, Row Level Security) |
+| **AI Pipeline** | Python FastAPI, n8n orchestrator |
+| **Blockchain** | Polygon / Sepolia (EAS Contract: `0xC2679fBD37d5...`) |
+| **QR Handling** | `qrcode.react`, `html5-qrcode` |
 
-### 🤖 Why n8n?
-Standard API calls are too rigid for multi-signal trust scoring. **n8n** allows us to:
-1.  **Parallelize Analysis:** GitHub and Resume agents run at once, cutting latency by 60%.
-2.  **Cross-Reference:** The n8n node logic compares "Project Claims" on a resume against "Commit History" on GitHub to detect narrative inconsistencies.
-3.  **Extensibility:** Adding a new signal (e.g., LinkedIn or LeetCode) is a matter of adding a node, not rewriting backend core logic.
+## 🤖 n8n Workflow Automation
+
+We use **n8n** as our core orchestration engine to process credentials intelligently without overloading the frontend backend. 
+
+1. **Webhook Trigger:** Frontend submits `github_username` or `resume_text` to the n8n webhook (`N8N_analysis_webhook`).
+2. **Data Enrichment (HTTP Nodes):** n8n sequentially calls the GitHub API (GraphQL + REST) to gather all raw metrics.
+3. **AI Agents (LLM Nodes):** We route the raw text/data to specialized AI nodes (e.g., OpenAI or local models) customized for strict JSON output grading.
+4. **Scoring Nodes (Code Nodes):** Custom JavaScript processes the normalized AI output, flags discrepancies, and calculates the exact Trust Score using our weighted formulas.
+5. **Response:** Webhook replies back to the Next.js frontend with the fully formed `TrustScoreResponse` object.
+
 ## 🧠 How the AI Works
 
 ### GitHub Analysis
@@ -116,18 +120,27 @@ Standard API calls are too rigid for multi-signal trust scoring. **n8n** allows 
    npm install
    ```
 
-3. Setup Environment Variables:
-   - Create a `.env.local` file and add:
-     ```env
-     NEXT_PUBLIC_SUPABASE_URL=https://zjidpcnbofpqczyxkdvb.supabase.co
-     NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI...[your_anon_key]
-     NEXT_PUBLIC_EAS_CONTRACT_ADDRESS=0xC2679fBD37d54388Ce493F1DB75320D236e1815e
-     NEXT_PUBLIC_SCHEMA_UID=0x2abd9a6a47c92c97d7859d61bcefb916d5c5b8e6380653eba5ef4fbeb48756bd
-     NEXT_PUBLIC_RPC_URL=https://ethereum-sepolia-rpc.publicnode.com
-     NEXT_PUBLIC_API_URL=http://localhost:8000
-     ```
+### Setup Environment Variables
 
-4. Run the development server:
+Create a `.env.local` inside the `credchain` directory:
+```env
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_VERCEL_URL=https://tech-assassin.vercel.app
+
+NEXT_PUBLIC_SUPABASE_URL=https://zjidpcnbofpqczyxkdvb.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI...[your_anon_key]
+
+NEXT_PUBLIC_EAS_CONTRACT_ADDRESS=0xC2679fBD37d54388Ce493F1DB75320D236e1815e
+NEXT_PUBLIC_SCHEMA_UID=0x0000000000000000000000000000000000000000000000000000000000000000 # Update when available
+NEXT_PUBLIC_RPC_URL=https://ethereum-sepolia-rpc.publicnode.com
+NEXT_PUBLIC_CHAIN_ID=11155111
+
+NEXT_PUBLIC_API_URL=http://localhost:8000
+N8N_analysis_webhook=your_n8n_webhook_url
+```
+
+4. **Verify the Application Runs:**
+   Start the Next.js development server:
    ```bash
    npm run dev
    ```
@@ -142,7 +155,7 @@ Standard API calls are too rigid for multi-signal trust scoring. **n8n** allows 
 
 | Trust Score Result | Submission Hub | Dashboard View | Output QR Scan |
 | :---: | :---: | :---: | :---: |
-| ![Trust Score Placeholder](credchain/public/landing_page_ui.png) | ![Hub Placeholder](credchain/public/submit_hub_ui.png) | ![Dashboard Placeholder](credchain/public/dashboard_ui.png) | ![Scan Placeholder](credchain/public/scan_ui.png) |
+| ![Trust Score Placeholder](public/landing_page_ui.png) | ![Hub Placeholder](public/submit_hub_ui.png) | ![Dashboard Placeholder](public/dashboard_ui.png) | ![Scan Placeholder](public/scan_ui.png) |
 
 ---
 
@@ -152,8 +165,8 @@ Built during **DotSlash 9.0 Hackathon — March 2026** at SVNIT.
 | Name | Role |
 |------|------|
 | **Abid** | AI Engineer & Architect |
-| **Ayush** | Frontend Lead |
-| **Person 2** | Blockchain Engineer |
+| **Ayush** | Blockchain Engineer/architech |
+| **Person 2** | Frontend Lead |
 | **Person 4** | Data, Documentation & Integrations |
 
 ---
