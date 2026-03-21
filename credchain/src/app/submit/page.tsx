@@ -2,8 +2,55 @@
 
 import Link from 'next/link';
 import { Github, FileText, Award, ArrowRight, Sparkles, Linkedin } from 'lucide-react';
+import PersonaSelector, { PersonaType } from '@/components/PersonaSelector';
+import { useState } from 'react';
 
 export default function SubmitPage() {
+  const [selectedPersona, setSelectedPersona] = useState<PersonaType | null>(null);
+
+  // Helper function to get persona-specific weights
+  const getPersonaWeights = () => {
+    if (!selectedPersona) return {
+      github: '35%',
+      resume: '35%', 
+      linkedin: '15%',
+      certificates: '20%'
+    };
+
+    switch (selectedPersona) {
+      case 'student':
+        return {
+          github: '40%',
+          resume: '30%',
+          linkedin: '15%',
+          certificates: '15%'
+        };
+      case 'industry':
+        return {
+          github: '25%',
+          resume: '40%',
+          linkedin: '25%',
+          certificates: '10%'
+        };
+      case 'mentor':
+        return {
+          github: '30%',
+          resume: '35%',
+          linkedin: '20%',
+          certificates: '15%'
+        };
+      default:
+        return {
+          github: '35%',
+          resume: '35%',
+          linkedin: '15%',
+          certificates: '20%'
+        };
+    }
+  };
+
+  const weights = getPersonaWeights();
+
   return (
     <div className="min-h-screen py-12 sm:py-20">
       <div className="max-w-5xl mx-auto px-4 sm:px-6">
@@ -19,6 +66,14 @@ export default function SubmitPage() {
           <p className="text-gray-600 max-w-md mx-auto">
             Choose a signal to analyze. Each one contributes to your overall Trust Score. The more you submit, the more accurate your score.
           </p>
+        </div>
+
+        {/* Persona Selection */}
+        <div className="mb-12">
+          <PersonaSelector
+            selectedPersona={selectedPersona}
+            onPersonaSelect={setSelectedPersona}
+          />
         </div>
 
         {/* Signal Cards */}
@@ -57,7 +112,7 @@ export default function SubmitPage() {
             </p>
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-indigo-500 bg-indigo-50 px-3 py-1 rounded-full">
-                35% weight
+                {selectedPersona ? `${weights.github} weight` : '35% weight'}
               </span>
               <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all" />
             </div>
@@ -77,7 +132,7 @@ export default function SubmitPage() {
             </p>
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-blue-500 bg-blue-50 px-3 py-1 rounded-full">
-                35% weight
+                {selectedPersona ? `${weights.resume} weight` : '35% weight'}
               </span>
               <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-blue-500 group-hover:translate-x-1 transition-all" />
             </div>
@@ -97,7 +152,7 @@ export default function SubmitPage() {
             </p>
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-cyan-500 bg-cyan-50 px-3 py-1 rounded-full">
-                15% weight
+                {selectedPersona ? `${weights.linkedin} weight` : '15% weight'}
               </span>
               <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-cyan-500 group-hover:translate-x-1 transition-all" />
             </div>
@@ -117,7 +172,7 @@ export default function SubmitPage() {
             </p>
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-purple-500 bg-purple-50 px-3 py-1 rounded-full">
-                20% weight
+                {selectedPersona ? `${weights.certificates} weight` : '20% weight'}
               </span>
               <ArrowRight className="w-5 h-5 text-gray-300" />
             </div>
@@ -133,7 +188,11 @@ export default function SubmitPage() {
             <div>
               <h4 className="text-sm font-bold text-gray-900 mb-1">How Scoring Works</h4>
               <p className="text-sm text-gray-600">
-                Each signal is scored 0-100. Your Trust Score is a weighted average: GitHub (35%) + Resume (35%) + Certificates (20%) + Completeness bonus (10%). Submit more signals for a higher accuracy score.
+                {selectedPersona ? (
+                  `Each signal is scored 0-100. Your ${selectedPersona === 'student' ? 'Student' : selectedPersona === 'industry' ? 'Industry' : 'Mentor'} Trust Score is weighted: GitHub (${weights.github}) + Resume (${weights.resume}) + LinkedIn (${weights.linkedin}) + Certificates (${weights.certificates}). Submit more signals for a higher accuracy score.`
+                ) : (
+                  'Each signal is scored 0-100. Your Trust Score is a weighted average: GitHub (35%) + Resume (35%) + Certificates (20%) + Completeness bonus (10%). Submit more signals for a higher accuracy score.'
+                )}
               </p>
             </div>
           </div>

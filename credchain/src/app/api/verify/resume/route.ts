@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { analyzeResume } from "@/lib/engines/resume-analyzer";
 import { computeTrustScore } from "@/lib/engines/trust-score";
+import { getPersonaConfig, calculatePersonaScore } from "@/lib/persona-scoring";
+import { detectPersona } from "@/lib/persona-detection";
 import { randomUUID } from "crypto";
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { text } = body;
+    const { text, persona: manualPersona } = body;
 
     if (!text || typeof text !== "string") {
       return NextResponse.json(
@@ -31,8 +33,43 @@ export async function POST(request: NextRequest) {
 
     const result = analyzeResume(text);
 
-    // Compute Trust Score with just resume signal
-    const trustResult = computeTrustScore({ resume: result });
+    // Auto-detect persona if not manually provided
+    let persona = manualPersona;
+    let personaDetection = null;
+    
+    if (!persona) {
+      personaDetection = detectPersona({ resume: result });
+      persona = personaDetection.persona;
+    }
+
+    // Apply persona-based scoring if persona is available
+    let trustResult;
+    if (persona) {
+      const personaConfig = getPersonaConfig(persona);
+      const baseTrustResult = computeTrustScore({ resume: result });
+      
+      // Adjust scores based on persona
+      const personaScoreResult = calculatePersonaScore(
+        baseTrustResult.trust_score,
+        persona,
+        {
+          resume: result,
+          positiveFactors: result.flags?.filter((f: string) => !f.includes('gap') && !f.includes('missing')),
+          negativeFactors: result.flags?.filter((f: string) => f.includes('gap') || f.includes('missing'))
+        }
+      );
+
+      trustResult = {
+        ...baseTrustResult,
+        trust_score: personaScoreResult.score,
+        persona_insights: personaScoreResult.insights,
+        persona_breakdown: personaScoreResult.breakdown,
+        persona_type: persona,
+        persona_recommendations: personaScoreResult.recommendations
+      };
+    } else {
+      trustResult = computeTrustScore({ resume: result });
+    }
 
     return NextResponse.json({
       analysis_id: randomUUID(),
@@ -41,6 +78,11 @@ export async function POST(request: NextRequest) {
       breakdown: trustResult.breakdown,
       signals_provided: trustResult.signals_provided,
       top_suggestions: trustResult.top_suggestions,
+      persona_insights: trustResult.persona_insights,
+      persona_breakdown: trustResult.persona_breakdown,
+      persona_type: trustResult.persona_type,
+      persona_recommendations: trustResult.persona_recommendations,
+      auto_detected_persona: personaDetection,
     });
   } catch (err) {
     console.error("Resume analysis error:", err);
