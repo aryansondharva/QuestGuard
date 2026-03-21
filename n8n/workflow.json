@@ -1,0 +1,145 @@
+{
+  "name": "QuestGuard Trust Score Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "analyze",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook: Receive Analysis Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.APP_URL || 'http://localhost:3000' }}/api/verify/github",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "username",
+              "value": "={{ $json.body.github_username }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "github-agent",
+      "name": "GitHub Agent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 150],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.APP_URL || 'http://localhost:3000' }}/api/verify/resume",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "text",
+              "value": "={{ $json.body.resume_text }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "resume-agent",
+      "name": "Resume Agent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 450],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "id": "merge-results",
+      "name": "Merge Agent Results",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [750, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Trust Score Calculator — Weighted Aggregation\nconst items = $input.all();\n\nlet githubData = null;\nlet resumeData = null;\n\nfor (const item of items) {\n  const d = item.json;\n  if (d.breakdown?.github) githubData = d;\n  if (d.breakdown?.resume) resumeData = d;\n}\n\nconst scores = [];\nif (githubData?.breakdown?.github?.score) {\n  scores.push({ signal: 'github', weight: 35, score: githubData.breakdown.github.score });\n}\nif (resumeData?.breakdown?.resume?.score) {\n  scores.push({ signal: 'resume', weight: 35, score: resumeData.breakdown.resume.score });\n}\n\n// Completeness bonus\nlet completenessBonus = scores.length >= 2 ? 6 : 2;\n\n// Weighted average\nconst totalWeight = scores.reduce((s, x) => s + x.weight, 0);\nconst weightedAvg = totalWeight > 0\n  ? scores.reduce((s, x) => s + (x.score * x.weight / totalWeight), 0)\n  : 0;\n\nconst trustScore = Math.min(Math.round(weightedAvg * 0.9 + completenessBonus), 100);\n\n// Tier\nlet tier = 'Weak';\nif (trustScore >= 85) tier = 'Exceptional';\nelse if (trustScore >= 70) tier = 'Strong';\nelse if (trustScore >= 50) tier = 'Average';\n\n// Merge suggestions\nconst allSuggestions = [\n  ...(githubData?.top_suggestions || []),\n  ...(resumeData?.top_suggestions || [])\n].slice(0, 5);\n\nreturn [{\n  json: {\n    trust_score: trustScore,\n    tier: tier,\n    signals_analyzed: scores.map(s => s.signal),\n    breakdown: {\n      github: githubData?.breakdown?.github || null,\n      resume: resumeData?.breakdown?.resume || null\n    },\n    top_suggestions: allSuggestions,\n    analyzed_at: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "trust-score-calculator",
+      "name": "Trust Score Calculator",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "id": "respond",
+      "name": "Respond: Trust Score",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1250, 300]
+    }
+  ],
+  "connections": {
+    "Webhook: Receive Analysis Request": {
+      "main": [
+        [
+          { "node": "GitHub Agent", "type": "main", "index": 0 },
+          { "node": "Resume Agent", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "GitHub Agent": {
+      "main": [
+        [{ "node": "Merge Agent Results", "type": "main", "index": 0 }]
+      ]
+    },
+    "Resume Agent": {
+      "main": [
+        [{ "node": "Merge Agent Results", "type": "main", "index": 1 }]
+      ]
+    },
+    "Merge Agent Results": {
+      "main": [
+        [{ "node": "Trust Score Calculator", "type": "main", "index": 0 }]
+      ]
+    },
+    "Trust Score Calculator": {
+      "main": [
+        [{ "node": "Respond: Trust Score", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
