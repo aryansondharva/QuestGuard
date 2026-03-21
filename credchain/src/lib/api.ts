@@ -126,6 +126,25 @@ export async function analyzeResume(text: string): Promise<TrustScoreResponse> {
   return res.json();
 }
 
+export async function analyzeCombined(username: string, resumeText: string, name?: string): Promise<TrustScoreResponse> {
+  const res = await fetch("/api/analyze", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      github_username: username,
+      resume_text: resumeText,
+      name: name || "User Name"
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(err.error || `Combined analysis failed (${res.status})`);
+  }
+
+  return res.json();
+}
+
 export async function verifyQR(payload: string, signature: string) {
   const res = await fetch("/api/verify-qr", {
     method: "POST",
