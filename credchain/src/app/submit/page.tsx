@@ -83,25 +83,25 @@ export default function SubmitPage() {
             </div>
           </Link>
 
-          {/* LinkedIn (Stretch) */}
-          <div className="group bg-white rounded-2xl shadow-md border border-gray-100 p-6 opacity-60 pointer-events-none relative overflow-hidden">
-            <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-cyan-100 text-cyan-700 text-[10px] font-bold uppercase tracking-wider">
-              Coming Soon
-            </div>
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-200 mb-5">
+          {/* LinkedIn */}
+          <Link
+            href="/submit/linkedin"
+            className="group bg-white rounded-2xl shadow-md hover:shadow-xl border border-gray-100 p-6 transition-all duration-300 hover:-translate-y-1 cursor-pointer"
+          >
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-200 mb-5 group-hover:scale-110 transition-transform duration-300">
               <Linkedin className="w-8 h-8 text-white" />
             </div>
-            <h3 className="text-lg font-bold text-gray-900 mb-2">Connect LinkedIn</h3>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">Analyze LinkedIn</h3>
             <p className="text-sm text-gray-600 leading-relaxed mb-4">
-              Authorize LinkedIn using OAuth to verify current employment and automated endorsements.
+              Paste your LinkedIn profile text. We verify employment history and professional credibility.
             </p>
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-cyan-500 bg-cyan-50 px-3 py-1 rounded-full">
                 15% weight
               </span>
-              <ArrowRight className="w-5 h-5 text-gray-300" />
+              <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-cyan-500 group-hover:translate-x-1 transition-all" />
             </div>
-          </div>
+          </Link>
 
           {/* Certificate (Stretch) */}
           <div className="group bg-white rounded-2xl shadow-md border border-gray-100 p-6 opacity-60 pointer-events-none relative overflow-hidden">
