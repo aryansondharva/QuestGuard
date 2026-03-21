@@ -11,24 +11,18 @@ CIBIL for lending exists. But a CIBIL for hiring doesn’t.
 
 We built *QuestGuard*: A multi-signal AI Trust Score platform for hiring, backed by tamper-proof blockchain."
 
-## ⏱️ [0:15 - 0:50] GitHub Analysis Live Demo
-"Let's see it in action. As a candidate, I come to QuestGuard to get my Trust Score.
+## ⏱️ [0:15 - 1:20] Live Multi-Agent Analysis
+"Let's see it in action. To get the most accurate Trust Score, I navigate to the 'Complete Analysis' portal. 
 
-First, I link my GitHub. *(Type in a real GitHub username, e.g., 'abid-hasan' or your own)*.
-Our AI pipeline pulls real data — not just counting repos, but analyzing *quality*: PR frequency, open-source commits, and documentation coverage.
+Here, I submit multiple signals at once: I link my GitHub handle *(Type in 'abid-hasan')* and paste my raw Resume text right below it.
 
-Look at this pipeline load—it's analyzing live. 
-*(Screen shows the loading metrics, then boom: The result page).*
-Here’s my GitHub score: 82/100."
+Watch this pipeline load—it's executing a parallel, multi-agent AI analysis live.
+*(Screen shows pulsing steps: Extracting Repositories... Cross-referencing gaps...)*
 
-## ⏱️ [0:50 - 1:20] Resume Analysis Live Demo
-"Next, I paste my Resume text. 
+Our AI isn't just a GPT wrapper. The GitHub Agent scores PR frequency and open-source contribution quality, while the NLP Resume Agent parses semantic timelines and catches exaggerations. Then, they cross-reference everything together.
 
-Our NLP agent isn't just a GPT wrapper. It's parsing the text looking for timeline inconsistencies, title exaggerations, and mapping claimed skills against actual role durations.
-
-Watch the loading indicators…
-*(Shows Results page again)*. 
-It detected a gap in my employment history and flagged a mismatched skill."
+*(Result page loads)*. 
+Boom. Here’s my holistic Trust Score: 85/100."
 
 ## ⏱️ [1:20 - 1:50] Trust Score Aggregation & Blockchain Attestation
 "QuestGuard aggregates these signals into a final Trust Score. 

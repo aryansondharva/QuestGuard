@@ -1,5 +1,7 @@
 # QuestGuard — Your Hiring Trust Score
 
+🚀 **Live Demo:** [https://tech-assassin.vercel.app](https://tech-assassin.vercel.app)
+
 > **CIBIL solved trust in lending. QuestGuard solves trust in hiring.**
 
 ## 🚨 The Problem
@@ -108,10 +110,11 @@ graph TD
 3. Setup Environment Variables:
    - Create a `.env.local` file and add:
      ```env
-     NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-     NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+     NEXT_PUBLIC_SUPABASE_URL=https://zjidpcnbofpqczyxkdvb.supabase.co
+     NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI...[your_anon_key]
      NEXT_PUBLIC_EAS_CONTRACT_ADDRESS=0xC2679fBD37d54388Ce493F1DB75320D236e1815e
-     NEXT_PUBLIC_SCHEMA_UID=your_registered_schema_uid
+     NEXT_PUBLIC_SCHEMA_UID=0x0000000000000000000000000000000000000000000000000000000000000000
+     NEXT_PUBLIC_RPC_URL=https://ethereum-sepolia-rpc.publicnode.com
      NEXT_PUBLIC_API_URL=http://localhost:8000
      ```
 
