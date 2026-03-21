@@ -38,7 +38,7 @@ export default function ScanPage() {
             Scan a Credential
           </h1>
           <p className="text-gray-600">
-            Point your camera at a CredChain QR code to verify a credential
+            Point your camera at a QuestGuard QR code to verify a profile
           </p>
         </div>
 

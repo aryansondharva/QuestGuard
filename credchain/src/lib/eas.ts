@@ -52,13 +52,13 @@ export async function issueCredential(data: CredentialData): Promise<string> {
     
     // Store in localStorage for demo verification
     if (typeof window !== 'undefined') {
-      const stored = JSON.parse(localStorage.getItem('credchain_attestations') || '{}');
+      const stored = JSON.parse(localStorage.getItem('questguard_attestations') || '{}');
       stored[uid] = {
         ...data,
         timestamp: Date.now(),
         revoked: false,
       };
-      localStorage.setItem('credchain_attestations', JSON.stringify(stored));
+      localStorage.setItem('questguard_attestations', JSON.stringify(stored));
     }
     
     return uid;

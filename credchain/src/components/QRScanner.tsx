@@ -124,7 +124,7 @@ export default function QRScanner({ onScan }: QRScannerProps) {
           )}
 
           <p className="text-center text-sm text-gray-500 mt-4">
-            Point your camera at a CredChain QR code
+            Point your camera at a QuestGuard QR code
           </p>
         </div>
       ) : (
@@ -137,7 +137,7 @@ export default function QRScanner({ onScan }: QRScannerProps) {
               type="text"
               value={manualUID}
               onChange={(e) => setManualUID(e.target.value)}
-              placeholder="0x1234... or https://app.credchain.io/verify/0x..."
+              placeholder="0x1234... or https://questguard.io/verify/0x..."
               className="w-full px-4 py-3 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
             />
           </div>

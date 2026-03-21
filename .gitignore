@@ -39,6 +39,16 @@ zk-circuits/*.wtns
 *.log
 npm-debug.log*
 
+# Debug / temp files (never commit these)
+branches.txt
+diff_*.txt
+log_*.txt
+pkg_preview.txt
+*_preview.txt
+*.txt
+!README.txt
+!README.md
+
 # Coverage
 coverage/
 .nyc_output/
