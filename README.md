@@ -130,7 +130,7 @@ graph TD
 
 | Trust Score Result | Submission Hub | Dashboard View | Output QR Scan |
 | :---: | :---: | :---: | :---: |
-| ![Trust Score Placeholder](credchain/public/window.svg) | ![Hub Placeholder](credchain/public/window.svg) | ![Dashboard Placeholder](credchain/public/window.svg) | ![Scan Placeholder](credchain/public/window.svg) |
+| ![Trust Score Placeholder](credchain/public/landing_page_ui.png) | ![Hub Placeholder](credchain/public/submit_hub_ui.png) | ![Dashboard Placeholder](credchain/public/dashboard_ui.png) | ![Scan Placeholder](credchain/public/scan_ui.png) |
 
 ---
 
