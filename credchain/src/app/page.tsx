@@ -23,34 +23,34 @@ export default function HomePage() {
 
             {/* Headline */}
             <h1 className="text-4xl sm:text-6xl font-extrabold text-gray-900 leading-tight mb-6">
-              Verify Skills,
+              Know Your Hiring
               <br />
               <span className="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-                Not Resumes
+                Trust Score
               </span>
             </h1>
 
             {/* Subheadline */}
             <p className="text-lg sm:text-xl text-gray-600 mb-10 max-w-xl mx-auto">
-              Tamper-proof credentials on blockchain.
+              AI analyzes your GitHub, resume, and certificates.
               <br />
-              Verified in seconds via QR code.
+              Blockchain makes it tamper-proof. QR works offline.
             </p>
 
             {/* CTAs */}
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link
-                href="/issuer"
+                href="/submit"
                 className="group flex items-center gap-2 px-8 py-4 rounded-2xl text-base font-semibold text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-xl shadow-indigo-200 hover:shadow-indigo-300 transition-all duration-300 hover:-translate-y-0.5"
               >
-                Get Started
+                Get Your Trust Score
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </Link>
               <Link
                 href="/scan"
                 className="group flex items-center gap-2 px-8 py-4 rounded-2xl text-base font-semibold text-gray-700 bg-white hover:bg-gray-50 border border-gray-200 shadow-md hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5"
               >
-                Verify a Credential
+                Verify Someone
                 <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </Link>
             </div>
@@ -62,7 +62,7 @@ export default function HomePage() {
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
         <div className="text-center mb-12">
           <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
-            Why CredChain?
+            Why QuestGuard?
           </h2>
           <p className="text-gray-600 max-w-lg mx-auto">
             A trust layer for credentials that eliminates fraud and empowers transparency
@@ -72,25 +72,25 @@ export default function HomePage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {[
             {
-              icon: QrCode,
-              title: 'QR Verification',
-              description: 'Scan a QR code and instantly verify any credential from anywhere. No apps needed.',
+              icon: Hexagon,
+              title: 'AI Trust Score',
+              description: 'Multi-signal analysis of your GitHub, resume, and certificates scores your profile.',
               gradient: 'from-emerald-500 to-teal-500',
               shadow: 'shadow-emerald-200',
               bg: 'bg-emerald-50',
             },
             {
               icon: Shield,
-              title: 'Blockchain Trust',
-              description: 'Credentials stored as on-chain attestations. Tamper-proof and permanently verifiable.',
+              title: 'Improvement Coach',
+              description: 'Not just scoring — we tell you exactly HOW to improve your profile for top roles.',
               gradient: 'from-indigo-500 to-purple-600',
               shadow: 'shadow-indigo-200',
               bg: 'bg-indigo-50',
             },
             {
               icon: Lock,
-              title: 'Privacy-First',
-              description: 'Zero-knowledge proofs let you prove qualifications without revealing your identity.',
+              title: 'Blockchain Verified',
+              description: 'Tamper-proof score on Polygon, verifiable via QR code even without internet.',
               gradient: 'from-purple-500 to-pink-500',
               shadow: 'shadow-purple-200',
               bg: 'bg-purple-50',
@@ -168,11 +168,11 @@ export default function HomePage() {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
-              href="/issuer"
+              href="/submit"
               className="group flex items-center gap-2 px-8 py-4 rounded-2xl text-base font-semibold text-indigo-600 bg-white hover:bg-gray-50 shadow-lg transition-all duration-300 hover:-translate-y-0.5"
             >
               <CheckCircle2 className="w-5 h-5" />
-              Issue a Credential
+              Get Your Trust Score
             </Link>
             <Link
               href="/scan"
@@ -189,7 +189,7 @@ export default function HomePage() {
       <footer className="border-t border-gray-200 py-8">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 text-center">
           <p className="text-sm text-gray-500">
-            © 2026 CredChain — Built with Next.js, Supabase & Polygon EAS
+            © 2026 QuestGuard — Built with Next.js, Supabase & Polygon EAS
           </p>
         </div>
       </footer>

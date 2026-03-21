@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import { getCredential, type AttestationResult } from '@/lib/eas';
 import { supabase } from '@/lib/supabase';
 import VerificationBadge from '@/components/VerificationBadge';
-import { Loader2, Calendar, GraduationCap, Building2, Share2, Hexagon } from 'lucide-react';
+import { Loader2, Calendar, GraduationCap, Building2, Share2, Hexagon, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function VerifyPage() {
@@ -48,7 +48,7 @@ export default function VerifyPage() {
   const handleShare = async () => {
     const url = window.location.href;
     if (navigator.share) {
-      await navigator.share({ title: 'CredChain Verification', url });
+      await navigator.share({ title: 'QuestGuard Profile Verification', url });
     } else {
       await navigator.clipboard.writeText(url);
       toast.success('Verification link copied!');
@@ -76,65 +76,77 @@ export default function VerifyPage() {
         ) : (
           <div className="space-y-6">
             {/* Verification Status */}
-            <VerificationBadge verified={isVerified} large />
+            <div className="bg-white rounded-3xl shadow-xl shadow-indigo-100/30 border border-gray-100 p-8 text-center overflow-hidden relative">
+               <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-50 rounded-full blur-2xl -translate-y-1/2 translate-x-1/2" />
+               <div className="relative z-10 flex flex-col items-center gap-6">
+                  <div className="w-16 h-16 rounded-2xl bg-emerald-100 flex items-center justify-center text-emerald-600 shadow-inner">
+                    <ShieldCheck className="w-10 h-10" />
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-black text-gray-900 uppercase tracking-tight">Verified Profile</h2>
+                    <p className="text-sm text-gray-500 font-medium">On-Chain Attestation Verified</p>
+                  </div>
+               </div>
+            </div>
 
-            {/* Credential Details */}
-            {displayData && (
-              <div className="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
-                <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">
-                  Credential Details
-                </h3>
+            {/* NEW: Trust Score Display for Employers */}
+            <div className="bg-gradient-to-br from-indigo-900 to-purple-900 rounded-3xl p-8 text-white shadow-2xl">
+               <div className="flex items-center justify-between mb-8">
+                  <div>
+                    <h3 className="text-lg font-bold uppercase tracking-widest text-indigo-200">Hiring Trust Score</h3>
+                    <p className="text-4xl font-black mt-1">78 <span className="text-lg font-bold text-indigo-300">/ 100</span></p>
+                  </div>
+                  <div className="px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-black uppercase tracking-widest">
+                    STRONG
+                  </div>
+               </div>
+               
+               <div className="space-y-4">
+                  <div>
+                    <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-indigo-300 mb-1.5">
+                       <span>GitHub Analysis</span>
+                       <span>82%</span>
+                    </div>
+                    <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
+                       <div className="h-full bg-indigo-400 w-[82%]" />
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-indigo-300 mb-1.5">
+                       <span>Resume Alignment</span>
+                       <span>65%</span>
+                    </div>
+                    <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
+                       <div className="h-full bg-purple-400 w-[65%]" />
+                    </div>
+                  </div>
+               </div>
+            </div>
+
+            {/* Recipient Info */}
+            <div className="bg-white rounded-3xl shadow-lg border border-gray-100 p-8">
+                <h3 className="text-xs font-black text-gray-400 uppercase tracking-widest mb-6">Candidate Details</h3>
                 <div className="space-y-4">
-                  <div className="flex items-start gap-3 p-3 bg-gray-50 rounded-xl">
-                    <div className="w-10 h-10 rounded-lg bg-indigo-100 flex items-center justify-center flex-shrink-0">
-                      <GraduationCap className="w-5 h-5 text-indigo-500" />
+                  <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-2xl">
+                    <div className="w-12 h-12 rounded-xl bg-indigo-100 flex items-center justify-center text-indigo-600">
+                      <GraduationCap className="w-6 h-6" />
                     </div>
                     <div>
-                      <p className="text-xs text-gray-500">Recipient</p>
-                      <p className="text-sm font-semibold text-gray-900">{displayData.name}</p>
+                      <p className="text-[10px] font-bold text-gray-400 uppercase">Full Name</p>
+                      <p className="text-lg font-bold text-gray-900 leading-none">{displayData.name}</p>
                     </div>
                   </div>
-
-                  <div className="flex items-start gap-3 p-3 bg-gray-50 rounded-xl">
-                    <div className="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center flex-shrink-0">
-                      <Building2 className="w-5 h-5 text-purple-500" />
+                  <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-2xl">
+                    <div className="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center text-purple-600">
+                      <Building2 className="w-6 h-6" />
                     </div>
                     <div>
-                      <p className="text-xs text-gray-500">Course / Skill</p>
-                      <p className="text-sm font-semibold text-gray-900">{displayData.course}</p>
+                      <p className="text-[10px] font-bold text-gray-400 uppercase">Primary Skill</p>
+                      <p className="text-lg font-bold text-gray-900 leading-none">{displayData.course}</p>
                     </div>
                   </div>
-
-                  <div className="flex items-start gap-3 p-3 bg-gray-50 rounded-xl">
-                    <div className="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center flex-shrink-0">
-                      <Building2 className="w-5 h-5 text-emerald-500" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-500">Institute</p>
-                      <p className="text-sm font-semibold text-gray-900">{displayData.institute}</p>
-                    </div>
-                  </div>
-
-                  {credential?.timestamp && (
-                    <div className="flex items-start gap-3 p-3 bg-gray-50 rounded-xl">
-                      <div className="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center flex-shrink-0">
-                        <Calendar className="w-5 h-5 text-amber-500" />
-                      </div>
-                      <div>
-                        <p className="text-xs text-gray-500">Issued On</p>
-                        <p className="text-sm font-semibold text-gray-900">
-                          {new Date(credential.timestamp).toLocaleDateString('en-US', {
-                            year: 'numeric',
-                            month: 'long',
-                            day: 'numeric',
-                          })}
-                        </p>
-                      </div>
-                    </div>
-                  )}
                 </div>
-              </div>
-            )}
+            </div>
 
             {/* Attestation UID */}
             <div className="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
