@@ -1,67 +1,31 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * EAS (Ethereum Attestation Service) — Trust Score Attestations
- *
- * Real on-chain attestation on Sepolia testnet using the Trust Score schema.
- * Uses MetaMask (browser wallet) for signing — no private keys in env vars.
- *
- * Schema:
- *   string name, uint8 trustScore, uint8 githubScore, uint8 resumeScore,
- *   uint8 certScore, string tier, uint256 analyzedAt
+ * EAS (Ethereum Attestation Service) Helper
+ * 
+ * This module provides functions to issue and verify credentials
+ * using the EAS SDK on Polygon Amoy testnet.
+ * 
+ * For the MVP demo, it includes a DEMO MODE that simulates
+ * blockchain interactions when no private key is configured.
  */
 
-// ---------------------------------------------------------------------------
-// Config
-// ---------------------------------------------------------------------------
+const DEMO_MODE = true; // Set to false when real wallet is configured
 
-const SEPOLIA_CHAIN_ID = 11155111;
-const SEPOLIA_CHAIN_ID_HEX = "0xaa36a7";
-
-const EAS_CONTRACT_ADDRESS =
-  process.env.NEXT_PUBLIC_EAS_CONTRACT_ADDRESS ||
-  "0xC2679fBD37d54388Ce493F1DB75320D236e1815e";
-
-const SCHEMA_UID =
-  process.env.NEXT_PUBLIC_SCHEMA_UID ||
-  "0x0000000000000000000000000000000000000000000000000000000000000000";
-
-const RPC_URL =
-  process.env.NEXT_PUBLIC_RPC_URL ||
-  "https://ethereum-sepolia-rpc.publicnode.com";
-
-const TRUST_SCORE_SCHEMA =
-  "string name, uint8 trustScore, uint8 githubScore, uint8 resumeScore, uint8 certScore, string tier, uint256 analyzedAt";
-
-// Set to true to fall back to localStorage simulation (no wallet required)
-const DEMO_MODE = false;
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
-export interface TrustScoreData {
-  name: string;
-  trustScore: number;
-  githubScore: number;
-  resumeScore: number;
-  certScore: number;
-  tier: string;
+// Demo UID generator
+function generateDemoUID(): string {
+  const chars = '0123456789abcdef';
+  let uid = '0x';
+  for (let i = 0; i < 64; i++) {
+    uid += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return uid;
 }
 
-export interface TrustScoreAttestation {
-  uid: string;
-  name: string;
-  trustScore: number;
-  githubScore: number;
-  resumeScore: number;
-  certScore: number;
-  tier: string;
-  analyzedAt: number;
-  revoked: boolean;
-  isDemo: boolean;
+// Simulated delay to mimic blockchain transaction
+function simulateDelay(ms: number = 2000): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-// Legacy types kept for backward compatibility with existing pages
 export interface CredentialData {
   name: string;
   course: string;
@@ -78,142 +42,60 @@ export interface AttestationResult {
   isDemo: boolean;
 }
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function generateDemoUID(): string {
-  const chars = "0123456789abcdef";
-  let uid = "0x";
-  for (let i = 0; i < 64; i++) {
-    uid += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return uid;
-}
-
-function simulateDelay(ms: number = 2000): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 /**
- * Prompt MetaMask to switch to Sepolia. If the chain is not yet added it
- * will be added automatically.
+ * Issue a credential attestation on-chain (or demo mode)
  */
-export async function switchToSepolia(): Promise<void> {
-  if (typeof window === "undefined" || !window.ethereum) {
-    throw new Error("MetaMask is not installed");
-  }
-
-  try {
-    await window.ethereum.request({
-      method: "wallet_switchEthereumChain",
-      params: [{ chainId: SEPOLIA_CHAIN_ID_HEX }],
-    });
-  } catch (switchError: any) {
-    // 4902 = chain not added yet
-    if (switchError.code === 4902) {
-      await window.ethereum.request({
-        method: "wallet_addEthereumChain",
-        params: [
-          {
-            chainId: SEPOLIA_CHAIN_ID_HEX,
-            chainName: "Sepolia Testnet",
-            nativeCurrency: { name: "Sepolia ETH", symbol: "ETH", decimals: 18 },
-            rpcUrls: [RPC_URL],
-            blockExplorerUrls: ["https://sepolia.etherscan.io"],
-          },
-        ],
-      });
-    } else {
-      throw switchError;
-    }
-  }
-}
-
-/**
- * Get an ethers signer backed by MetaMask, ensuring we are on Sepolia.
- */
-async function getMetaMaskSigner() {
-  if (typeof window === "undefined" || !window.ethereum) {
-    throw new Error("MetaMask is not installed. Please install it to continue.");
-  }
-
-  const { ethers } = await import("ethers");
-
-  const provider = new ethers.providers.Web3Provider(window.ethereum);
-  await provider.send("eth_requestAccounts", []);
-
-  // Verify we're on Sepolia
-  const network = await provider.getNetwork();
-  if (network.chainId !== SEPOLIA_CHAIN_ID) {
-    await switchToSepolia();
-    // Re-create provider after chain switch
-    const newProvider = new ethers.providers.Web3Provider(window.ethereum);
-    return newProvider.getSigner();
-  }
-
-  return provider.getSigner();
-}
-
-// ---------------------------------------------------------------------------
-// Core: Mint Trust Score Attestation
-// ---------------------------------------------------------------------------
-
-/**
- * Issue a Trust Score attestation on Sepolia via EAS.
- * Returns the attestation UID.
- */
-export async function mintTrustScore(data: TrustScoreData): Promise<string> {
-  // ---- Demo path ----
+export async function issueCredential(data: CredentialData): Promise<string> {
   if (DEMO_MODE) {
     await simulateDelay(2500);
     const uid = generateDemoUID();
-
-    if (typeof window !== "undefined") {
-      const stored = JSON.parse(
-        localStorage.getItem("questguard_attestations") || "{}"
-      );
+    
+    // Store in localStorage for demo verification
+    if (typeof window !== 'undefined') {
+      const stored = JSON.parse(localStorage.getItem('credchain_attestations') || '{}');
       stored[uid] = {
         ...data,
-        analyzedAt: Math.floor(Date.now() / 1000),
+        timestamp: Date.now(),
         revoked: false,
       };
-      localStorage.setItem("questguard_attestations", JSON.stringify(stored));
+      localStorage.setItem('credchain_attestations', JSON.stringify(stored));
     }
-
+    
     return uid;
   }
 
-  // ---- Real EAS path ----
+  // Real EAS implementation (requires wallet private key)
   try {
-    const { EAS, SchemaEncoder } = await import(
-      "@ethereum-attestation-service/eas-sdk"
+    const { EAS, SchemaEncoder } = await import('@ethereum-attestation-service/eas-sdk');
+    const { ethers } = await import('ethers');
+    
+    const provider = new ethers.providers.JsonRpcProvider(
+      process.env.NEXT_PUBLIC_RPC_URL
+    );
+    
+    // In production, use a secure key management system
+    const signer = new ethers.Wallet(
+      process.env.NEXT_PUBLIC_PRIVATE_KEY || '',
+      provider
     );
 
-    const signer = await getMetaMaskSigner();
-
-    const eas = new EAS(EAS_CONTRACT_ADDRESS);
+    const eas = new EAS(process.env.NEXT_PUBLIC_EAS_CONTRACT_ADDRESS!);
     eas.connect(signer as any);
 
-    const encoder = new SchemaEncoder(TRUST_SCORE_SCHEMA);
-    const encodedData = encoder.encodeData([
-      { name: "name", value: data.name, type: "string" },
-      { name: "trustScore", value: data.trustScore, type: "uint8" },
-      { name: "githubScore", value: data.githubScore, type: "uint8" },
-      { name: "resumeScore", value: data.resumeScore, type: "uint8" },
-      { name: "certScore", value: data.certScore, type: "uint8" },
-      { name: "tier", value: data.tier, type: "string" },
-      {
-        name: "analyzedAt",
-        value: Math.floor(Date.now() / 1000),
-        type: "uint256",
-      },
+    const schemaEncoder = new SchemaEncoder(
+      'string name,string course,string institute'
+    );
+    
+    const encodedData = schemaEncoder.encodeData([
+      { name: 'name', value: data.name, type: 'string' },
+      { name: 'course', value: data.course, type: 'string' },
+      { name: 'institute', value: data.institute, type: 'string' },
     ]);
 
     const tx = await eas.attest({
-      schema: SCHEMA_UID,
+      schema: process.env.NEXT_PUBLIC_SCHEMA_UID!,
       data: {
-        recipient: await signer.getAddress(),
+        recipient: '0x0000000000000000000000000000000000000000',
         expirationTime: BigInt(0),
         revocable: true,
         data: encodedData,
@@ -223,123 +105,147 @@ export async function mintTrustScore(data: TrustScoreData): Promise<string> {
     const uid = await tx.wait();
     return uid;
   } catch (error) {
-    console.error("EAS Trust Score attestation failed:", error);
-    throw new Error("Failed to mint Trust Score on blockchain");
+    console.error('EAS attestation failed:', error);
+    throw new Error('Failed to issue credential on blockchain');
   }
 }
 
-// ---------------------------------------------------------------------------
-// Core: Read Trust Score Attestation
-// ---------------------------------------------------------------------------
-
 /**
- * Fetch and decode a Trust Score attestation from Sepolia EAS.
+ * Fetch and verify a credential by UID
  */
-export async function getTrustScoreAttestation(
-  uid: string
-): Promise<TrustScoreAttestation | null> {
-  // ---- Demo path ----
+export async function getCredential(uid: string): Promise<AttestationResult | null> {
   if (DEMO_MODE) {
     await simulateDelay(1500);
-
-    if (typeof window !== "undefined") {
-      const stored = JSON.parse(
-        localStorage.getItem("questguard_attestations") || "{}"
-      );
+    
+    // Check localStorage for demo attestations
+    if (typeof window !== 'undefined') {
+      const stored = JSON.parse(localStorage.getItem('credchain_attestations') || '{}');
       if (stored[uid]) {
-        return { uid, ...stored[uid], isDemo: true };
+        return {
+          uid,
+          ...stored[uid],
+          isDemo: true,
+        };
       }
     }
-
-    if (uid.startsWith("0x") && uid.length === 66) {
+    
+    // If not found in localStorage, generate a demo response for any valid-looking UID
+    if (uid.startsWith('0x') && uid.length === 66) {
       return {
         uid,
-        name: "Demo User",
-        trustScore: 78,
-        githubScore: 82,
-        resumeScore: 65,
-        certScore: 92,
-        tier: "Strong",
-        analyzedAt: Math.floor(Date.now() / 1000) - 86400,
+        name: 'Demo Credential',
+        course: 'Computer Science',
+        institute: 'Demo University',
+        timestamp: Date.now() - 86400000,
         revoked: false,
         isDemo: true,
       };
     }
-
+    
     return null;
   }
 
-  // ---- Real EAS path ----
+  // Real EAS verification
   try {
-    const { EAS, SchemaEncoder } = await import(
-      "@ethereum-attestation-service/eas-sdk"
+    const { EAS, SchemaEncoder } = await import('@ethereum-attestation-service/eas-sdk');
+    const { ethers } = await import('ethers');
+    
+    const provider = new ethers.providers.JsonRpcProvider(
+      process.env.NEXT_PUBLIC_RPC_URL
     );
-    const { ethers } = await import("ethers");
 
-    const provider = new ethers.providers.JsonRpcProvider(RPC_URL);
-
-    const eas = new EAS(EAS_CONTRACT_ADDRESS);
+    const eas = new EAS(process.env.NEXT_PUBLIC_EAS_CONTRACT_ADDRESS!);
     eas.connect(provider as any);
 
     const attestation = await eas.getAttestation(uid);
-
-    const encoder = new SchemaEncoder(TRUST_SCORE_SCHEMA);
-    const decoded = encoder.decodeData(attestation.data);
+    
+    const schemaEncoder = new SchemaEncoder(
+      'string name,string course,string institute'
+    );
+    const decoded = schemaEncoder.decodeData(attestation.data);
 
     return {
       uid,
       name: decoded[0].value.value as string,
-      trustScore: Number(decoded[1].value.value),
-      githubScore: Number(decoded[2].value.value),
-      resumeScore: Number(decoded[3].value.value),
-      certScore: Number(decoded[4].value.value),
-      tier: decoded[5].value.value as string,
-      analyzedAt: Number(decoded[6].value.value),
+      course: decoded[1].value.value as string,
+      institute: decoded[2].value.value as string,
+      timestamp: Number(attestation.time) * 1000,
       revoked: (attestation as any).revocationTime > 0,
       isDemo: false,
     };
   } catch (error) {
-    console.error("EAS Trust Score verification failed:", error);
+    console.error('EAS verification failed:', error);
     return null;
   }
 }
 
-// ---------------------------------------------------------------------------
-// Legacy Compatibility — used by existing issuer & verify pages
-// ---------------------------------------------------------------------------
-
-/**
- * Issue a credential attestation (legacy wrapper).
- * Maps old credential data to Trust Score format under the hood.
- */
-export async function issueCredential(data: CredentialData): Promise<string> {
-  return mintTrustScore({
-    name: data.name,
-    trustScore: 0,
-    githubScore: 0,
-    resumeScore: 0,
-    certScore: 0,
-    tier: "Weak",
-  });
+export interface TrustScoreData {
+  name: string;
+  trustScore: number;
+  githubScore: number;
+  resumeScore: number;
+  certScore: number;
+  tier: string;
 }
 
 /**
- * Fetch and verify a credential by UID (legacy wrapper).
- * Reads real Trust Score attestation and maps to old format.
+ * Mint Trust Score on Sepolia via MetaMask
  */
-export async function getCredential(
-  uid: string
-): Promise<AttestationResult | null> {
-  const result = await getTrustScoreAttestation(uid);
-  if (!result) return null;
+export async function mintTrustScore(data: TrustScoreData): Promise<string> {
+  if (typeof window === 'undefined' || !(window as any).ethereum) {
+    throw new Error('MetaMask is not installed');
+  }
 
-  return {
-    uid: result.uid,
-    name: result.name,
-    course: `Trust Score: ${result.trustScore} — ${result.tier}`,
-    institute: `GitHub: ${result.githubScore} | Resume: ${result.resumeScore} | Cert: ${result.certScore}`,
-    timestamp: result.analyzedAt * 1000,
-    revoked: result.revoked,
-    isDemo: result.isDemo,
-  };
+  try {
+    const { EAS, SchemaEncoder } = await import('@ethereum-attestation-service/eas-sdk');
+    const { ethers } = await import('ethers');
+    
+    // Connect to MetaMask
+    const provider = new ethers.providers.Web3Provider((window as any).ethereum);
+    const signer = provider.getSigner();
+    const network = await provider.getNetwork();
+
+    // Ensure Sepolia (Chain ID 11155111)
+    if (network.chainId !== 11155111) {
+      throw new Error('Please switch MetaMask to Sepolia network');
+    }
+
+    // Connect to EAS contract (Sepolia Address)
+    const EASContractAddress = '0xC2679fBD37d54388Ce493F1DB75320D236e1815e';
+    const eas = new EAS(EASContractAddress);
+    eas.connect(signer as any);
+
+    // Encode data
+    const schemaEncoder = new SchemaEncoder(
+      'string name,uint256 trustScore,uint256 githubScore,uint256 resumeScore,uint256 certScore,string tier'
+    );
+    
+    const encodedData = schemaEncoder.encodeData([
+      { name: 'name', value: data.name, type: 'string' },
+      { name: 'trustScore', value: data.trustScore, type: 'uint256' },
+      { name: 'githubScore', value: data.githubScore, type: 'uint256' },
+      { name: 'resumeScore', value: data.resumeScore, type: 'uint256' },
+      { name: 'certScore', value: data.certScore, type: 'uint256' },
+      { name: 'tier', value: data.tier, type: 'string' },
+    ]);
+
+    const schemaUID = process.env.NEXT_PUBLIC_SCHEMA_UID || '0x0000000000000000000000000000000000000000000000000000000000000000';
+
+    const tx = await eas.attest({
+      schema: schemaUID,
+      data: {
+        recipient: '0x0000000000000000000000000000000000000000',
+        expirationTime: BigInt(0),
+        revocable: true,
+        data: encodedData,
+      },
+    });
+
+    const uid = await tx.wait();
+    return uid;
+  } catch (error: any) {
+    console.error('EAS minting failed:', error);
+    throw new Error(error.message || 'Failed to mint trust score on blockchain');
+  }
 }
+

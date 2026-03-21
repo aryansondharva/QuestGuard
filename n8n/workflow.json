@@ -1,0 +1,277 @@
+{
+  "name": "QuestGuard — Multi-Agent Trust Score Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "analyze",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-webhook",
+      "name": "1. Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Input Validator & Router\n// Determines which agents to activate based on provided signals\n\nconst body = $json.body || {};\nconst signals = [];\n\nif (body.github_username && body.github_username.trim()) {\n  signals.push('github');\n}\nif (body.resume_text && body.resume_text.trim().length > 50) {\n  signals.push('resume');\n}\n\nif (signals.length === 0) {\n  throw new Error('No valid signals provided. Send github_username and/or resume_text.');\n}\n\nreturn [{\n  json: {\n    ...body,\n    active_signals: signals,\n    signal_count: signals.length,\n    run_github: signals.includes('github'),\n    run_resume: signals.includes('resume'),\n    timestamp: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "node-validator",
+      "name": "2. Input Validator & Router",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [450, 400]
+    },
+
+    {
+      "parameters": {
+        "url": "=https://api.github.com/users/{{ $json.github_username }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "User-Agent", "value": "QuestGuard-n8n" }
+          ]
+        },
+        "options": { "timeout": 10000 }
+      },
+      "id": "node-gh-fetch-user",
+      "name": "3a. GitHub: Fetch User Profile",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [750, 200],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/users/{{ $('2. Input Validator & Router').item.json.github_username }}/repos?per_page=100&sort=updated",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "User-Agent", "value": "QuestGuard-n8n" }
+          ]
+        },
+        "options": { "timeout": 10000 }
+      },
+      "id": "node-gh-fetch-repos",
+      "name": "3b. GitHub: Fetch Repositories",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [750, 350],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/users/{{ $('2. Input Validator & Router').item.json.github_username }}/events/public?per_page=100",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "User-Agent", "value": "QuestGuard-n8n" }
+          ]
+        },
+        "options": { "timeout": 10000 }
+      },
+      "id": "node-gh-fetch-events",
+      "name": "3c. GitHub: Fetch Activity Events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [750, 500],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "id": "node-gh-merge-data",
+      "name": "4. GitHub: Merge Raw Data",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [1050, 350]
+    },
+    {
+      "parameters": {
+        "jsCode": "// GitHub Metrics Extractor\n// Computes activity and contribution metrics from raw API data\n\nconst items = $input.all();\nconst user = items[0]?.json || {};\nconst repos = (Array.isArray(items[1]?.json) ? items[1].json : items[1]?.json ? [items[1].json] : []);\nconst events = (Array.isArray(items[2]?.json) ? items[2].json : []);\n\nconst ownedRepos = repos.filter(r => !r.fork);\nconst totalStars = ownedRepos.reduce((s, r) => s + (r.stargazers_count || 0), 0);\nconst languages = [...new Set(ownedRepos.map(r => r.language).filter(Boolean))];\nconst reposWithDesc = ownedRepos.filter(r => r.description && r.description.length > 10).length;\nconst readmeRatio = Math.round((reposWithDesc / Math.max(ownedRepos.length, 1)) * 100) / 100;\n\nconst pushEvents = events.filter(e => e.type === 'PushEvent');\nconst prEvents = events.filter(e => e.type === 'PullRequestEvent');\nconst issueEvents = events.filter(e => e.type === 'IssuesEvent' || e.type === 'IssueCommentEvent');\n\nlet totalCommits = 0;\nfor (const e of pushEvents) {\n  totalCommits += (e.payload?.commits || []).length;\n}\n\nconst activeWeeks = new Set();\nfor (const e of events) {\n  if (e.created_at) {\n    const wk = Math.floor(new Date(e.created_at).getTime() / (7*24*60*60*1000));\n    activeWeeks.add(wk);\n  }\n}\n\nconst accountAgeDays = Math.floor((Date.now() - new Date(user.created_at).getTime()) / (86400000));\n\nreturn [{ json: {\n  username: user.login,\n  total_repos: user.public_repos || 0,\n  owned_repos: ownedRepos.length,\n  total_stars: totalStars,\n  total_commits_recent: totalCommits,\n  total_prs_recent: prEvents.length,\n  total_issues_recent: issueEvents.length,\n  languages: languages,\n  language_count: languages.length,\n  account_age_days: accountAgeDays,\n  avg_commits_per_week: Math.round((totalCommits / Math.max(activeWeeks.size, 1)) * 10) / 10,\n  active_weeks: activeWeeks.size,\n  has_readme_ratio: readmeRatio,\n  followers: user.followers || 0,\n  bio_present: Boolean(user.bio)\n}}];"
+      },
+      "id": "node-gh-metrics",
+      "name": "5. GitHub: Extract Metrics",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1300, 350]
+    },
+    {
+      "parameters": {
+        "jsCode": "// GitHub Scoring Agent\n// Scores activity (0-100) and contributions (0-100)\n\nconst m = $json;\nlet activityScore = 0;\n\n// Commit frequency (0-30)\nif (m.avg_commits_per_week >= 15) activityScore += 30;\nelse if (m.avg_commits_per_week >= 8) activityScore += 25;\nelse if (m.avg_commits_per_week >= 3) activityScore += 18;\nelse if (m.avg_commits_per_week >= 1) activityScore += 10;\nelse activityScore += 3;\n\n// Consistency (0-25)\nactivityScore += Math.min(Math.round((m.active_weeks / 13) * 25), 25);\n\n// Account maturity (0-15)\nif (m.account_age_days >= 1095) activityScore += 15;\nelse if (m.account_age_days >= 365) activityScore += 10;\nelse activityScore += 3;\n\n// Repos (0-15)\nif (m.owned_repos >= 20) activityScore += 15;\nelse if (m.owned_repos >= 10) activityScore += 12;\nelse activityScore += Math.min(m.owned_repos * 2, 10);\n\n// Stars (0-15)\nif (m.total_stars >= 100) activityScore += 15;\nelse if (m.total_stars >= 10) activityScore += 8;\nelse if (m.total_stars >= 1) activityScore += 4;\n\nlet contribScore = 0;\n\n// PRs (0-30)\nif (m.total_prs_recent >= 10) contribScore += 30;\nelse if (m.total_prs_recent >= 5) contribScore += 22;\nelse if (m.total_prs_recent >= 1) contribScore += 7;\n\n// Language diversity (0-15)\nif (m.language_count >= 5) contribScore += 15;\nelse if (m.language_count >= 3) contribScore += 11;\nelse contribScore += 3;\n\n// Issues (0-10)\nif (m.total_issues_recent >= 5) contribScore += 10;\nelse if (m.total_issues_recent >= 1) contribScore += 3;\n\n// Docs (0-15)\nif (m.has_readme_ratio >= 0.8) contribScore += 15;\nelse if (m.has_readme_ratio >= 0.5) contribScore += 10;\n\n// Profile (0-10)\nif (m.bio_present) contribScore += 5;\nif (m.followers >= 10) contribScore += 5;\n\nconst overallScore = Math.min(Math.round(activityScore * 0.55 + contribScore * 0.45), 100);\n\nreturn [{ json: {\n  signal: 'github',\n  overall_score: overallScore,\n  activity_score: Math.min(activityScore, 100),\n  contribution_score: Math.min(contribScore, 100),\n  metrics: m\n}}];"
+      },
+      "id": "node-gh-scorer",
+      "name": "6. GitHub: Score Activity & Contributions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1550, 350]
+    },
+    {
+      "parameters": {
+        "jsCode": "// GitHub Suggestion Generator\n// Produces actionable improvement tips based on weak areas\n\nconst m = $json.metrics;\nconst suggestions = [];\n\nif (m.total_prs_recent < 3) {\n  suggestions.push({ area: 'Open Source Contributions', tip: 'Submit PRs to 3-5 open source projects. Demonstrates collaboration and code review skills.', impact: 'high', score_boost: '+8 points' });\n}\nif (m.has_readme_ratio < 0.5) {\n  suggestions.push({ area: 'Project Documentation', tip: `Add README files — ${Math.round((1-m.has_readme_ratio)*100)}% of your repos are missing them.`, impact: 'medium', score_boost: '+5 points' });\n}\nif (m.language_count < 3) {\n  suggestions.push({ area: 'Language Diversity', tip: 'Build projects in at least one more language to show adaptability.', impact: 'medium', score_boost: '+4 points' });\n}\nif (m.avg_commits_per_week < 3) {\n  suggestions.push({ area: 'Commit Consistency', tip: 'Aim for 3-5 commits/week. Consistent activity beats hackathon bursts.', impact: 'high', score_boost: '+7 points' });\n}\nif (!m.bio_present) {\n  suggestions.push({ area: 'Profile Completeness', tip: 'Add a GitHub bio — first impressions matter.', impact: 'low', score_boost: '+2 points' });\n}\n\nconst flags = [];\nif (m.total_prs_recent < 2) flags.push('Low PR activity — limited collaborative development evidence');\nif (m.avg_commits_per_week < 1) flags.push('Very low commit frequency in recent months');\nif (m.has_readme_ratio < 0.3) flags.push('Most repositories lack descriptions');\n\nreturn [{ json: {\n  ...$json,\n  suggestions: suggestions,\n  flags: flags\n}}];"
+      },
+      "id": "node-gh-suggestions",
+      "name": "7. GitHub: Generate Improvement Suggestions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1800, 350]
+    },
+
+    {
+      "parameters": {
+        "jsCode": "// Resume Text Preprocessor\n// Cleans and normalizes resume text for analysis\n\nconst text = $('2. Input Validator & Router').item.json.resume_text || '';\n\n// Normalize whitespace\nconst cleaned = text\n  .replace(/\\r\\n/g, '\\n')\n  .replace(/\\t/g, ' ')\n  .replace(/  +/g, ' ')\n  .trim();\n\nconst lines = cleaned.split('\\n').filter(l => l.trim().length > 0);\nconst wordCount = cleaned.split(/\\s+/).length;\nconst lowerText = cleaned.toLowerCase();\n\nreturn [{ json: {\n  original_text: text,\n  cleaned_text: cleaned,\n  lines: lines,\n  line_count: lines.length,\n  word_count: wordCount,\n  lower_text: lowerText\n}}];"
+      },
+      "id": "node-res-preprocess",
+      "name": "3d. Resume: Text Preprocessor",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [750, 700]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Resume Entity Extractor\n// Extracts skills, dates, job titles, education from text\n\nconst text = $json.cleaned_text;\nconst lower = $json.lower_text;\n\n// Extract skills\nconst SKILLS = ['python','javascript','typescript','java','c++','go','rust','react','angular','vue','next.js','node.js','django','flask','sql','postgresql','mongodb','redis','aws','gcp','azure','docker','kubernetes','git','linux','machine learning','deep learning','pytorch','tensorflow','solidity','web3','blockchain','figma','agile','scrum','data science','pandas','numpy','html','css','tailwind','fastapi','express'];\nconst foundSkills = SKILLS.filter(s => lower.includes(s));\n\n// Extract years\nconst years = [...new Set((text.match(/\\b(19|20)\\d{2}\\b/g) || []).map(Number))].sort();\n\n// Extract job titles\nconst titlePatterns = [/intern/i, /junior/i, /senior/i, /lead/i, /manager/i, /director/i, /developer/i, /engineer/i, /designer/i, /analyst/i, /full.?stack/i, /front.?end/i, /back.?end/i, /devops/i];\nconst titles = titlePatterns.filter(p => p.test(text)).map(p => text.match(new RegExp(p.source, 'gi'))).flat().filter(Boolean);\n\n// Check education\nconst eduKeywords = ['bachelor','master','phd','b.tech','m.tech','mba','degree','university','college','iit','nit'];\nconst hasEducation = eduKeywords.some(k => lower.includes(k));\n\n// Check quantifiable achievements\nconst hasMetrics = /\\d+\\s*%|\\$[\\d,]+|reduced.*\\d|improved.*\\d|increased.*\\d|\\d+\\s*(users|customers|projects|team)/i.test(text);\n\n// Estimate experience\nconst yearsExp = years.length >= 2 ? Math.min(Math.max(...years), new Date().getFullYear()) - Math.min(...years) : 0;\n\nreturn [{ json: {\n  ...$json,\n  skills: foundSkills,\n  skill_count: foundSkills.length,\n  years_mentioned: years,\n  years_of_experience: yearsExp,\n  job_titles: [...new Set(titles)],\n  job_count: [...new Set(titles)].length,\n  education_mentioned: hasEducation,\n  has_quantifiable_achievements: hasMetrics\n}}];"
+      },
+      "id": "node-res-extract",
+      "name": "4d. Resume: Entity Extraction (NLP)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1050, 700]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Resume Scoring Agent\n// Scores consistency (timeline, progression) and experience (skills, achievements)\n\nconst d = $json;\nlet consistencyScore = 50;\nlet experienceScore = 30;\nconst flags = [];\n\n// Timeline present?\nif (d.years_mentioned.length < 2) {\n  flags.push('No clear timeline found — unable to verify career progression');\n  consistencyScore -= 15;\n} else {\n  consistencyScore += Math.min(d.years_mentioned.length * 5, 20);\n}\n\n// Content depth\nif (d.word_count < 200) {\n  flags.push('Resume is very brief — may be missing important details');\n  consistencyScore -= 10;\n} else if (d.word_count > 500) {\n  consistencyScore += 10;\n}\n\n// Skills\nif (d.skill_count >= 10) experienceScore += 20;\nelse if (d.skill_count >= 5) experienceScore += 15;\nelse if (d.skill_count >= 1) experienceScore += 5;\nelse {\n  flags.push('Very few recognizable technical skills found');\n  experienceScore -= 5;\n}\n\n// Quantifiable achievements\nif (d.has_quantifiable_achievements) {\n  experienceScore += 15;\n} else {\n  flags.push('No quantifiable achievements — resume lacks measurable impact');\n}\n\n// Job titles\nif (d.job_count >= 3) experienceScore += 10;\nelse if (d.job_count >= 1) experienceScore += 5;\n\n// Experience years\nif (d.years_of_experience >= 5) experienceScore += 15;\nelse if (d.years_of_experience >= 2) experienceScore += 10;\n\n// Education\nif (d.education_mentioned) consistencyScore += 5;\n\nconsistencyScore = Math.max(Math.min(consistencyScore, 100), 0);\nexperienceScore = Math.max(Math.min(experienceScore, 100), 0);\nconst overallScore = Math.round(consistencyScore * 0.45 + experienceScore * 0.55);\n\nreturn [{ json: {\n  signal: 'resume',\n  overall_score: overallScore,\n  consistency_score: consistencyScore,\n  experience_score: experienceScore,\n  extracted: { skills: d.skills, job_count: d.job_count, education: d.education_mentioned, years_exp: d.years_of_experience, has_metrics: d.has_quantifiable_achievements },\n  flags: flags\n}}];"
+      },
+      "id": "node-res-scorer",
+      "name": "5d. Resume: Score Consistency & Experience",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1300, 700]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Resume Suggestion Generator\n\nconst d = $json;\nconst suggestions = [];\n\nif (!d.extracted.has_metrics) {\n  suggestions.push({ area: 'Quantify Impact', tip: \"Add metrics: 'Reduced load time by 40%' beats 'Improved performance'.\", impact: 'high', score_boost: '+12 points' });\n}\nif (d.consistency_score < 50) {\n  suggestions.push({ area: 'Career Timeline', tip: 'Add dates for each position. Clear timelines build trust.', impact: 'high', score_boost: '+10 points' });\n}\nif (d.extracted.skills.length < 5) {\n  suggestions.push({ area: 'Skills Section', tip: 'List technical skills explicitly — languages, frameworks, tools.', impact: 'high', score_boost: '+8 points' });\n}\nif (!d.extracted.education) {\n  suggestions.push({ area: 'Education', tip: 'Add educational background — even informal certifications help.', impact: 'medium', score_boost: '+5 points' });\n}\n\nreturn [{ json: { ...d, suggestions: suggestions } }];"
+      },
+      "id": "node-res-suggestions",
+      "name": "6d. Resume: Generate Suggestions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1550, 700]
+    },
+
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "id": "node-merge-agents",
+      "name": "8. Merge All Agent Results",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [2100, 500]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Trust Score Aggregator\n// Weighted combination of all signal scores\n\nconst items = $input.all();\nlet githubData = null;\nlet resumeData = null;\n\nfor (const item of items) {\n  if (item.json.signal === 'github') githubData = item.json;\n  if (item.json.signal === 'resume') resumeData = item.json;\n}\n\nconst scores = [];\nif (githubData) scores.push({ signal: 'github', weight: 35, score: githubData.overall_score });\nif (resumeData) scores.push({ signal: 'resume', weight: 35, score: resumeData.overall_score });\n\nconst completenessBonus = scores.length >= 2 ? 6 : 2;\nconst totalWeight = scores.reduce((s, x) => s + x.weight, 0);\nconst weightedAvg = totalWeight > 0 ? scores.reduce((s, x) => s + (x.score * x.weight / totalWeight), 0) : 0;\nconst trustScore = Math.min(Math.round(weightedAvg * 0.9 + completenessBonus), 100);\n\nlet tier = 'Weak';\nif (trustScore >= 85) tier = 'Exceptional';\nelse if (trustScore >= 70) tier = 'Strong';\nelse if (trustScore >= 50) tier = 'Average';\n\n// Merge all suggestions sorted by impact\nconst allSuggestions = [\n  ...(githubData?.suggestions || []),\n  ...(resumeData?.suggestions || [])\n];\nconst impactOrder = { high: 0, medium: 1, low: 2 };\nallSuggestions.sort((a, b) => (impactOrder[a.impact] || 3) - (impactOrder[b.impact] || 3));\n\nreturn [{ json: {\n  trust_score: trustScore,\n  tier: tier,\n  signals_analyzed: scores.map(s => s.signal),\n  breakdown: {\n    github: githubData ? { score: githubData.overall_score, activity_score: githubData.activity_score, contribution_score: githubData.contribution_score, metrics: githubData.metrics, flags: githubData.flags, suggestions: githubData.suggestions } : null,\n    resume: resumeData ? { score: resumeData.overall_score, consistency_score: resumeData.consistency_score, experience_score: resumeData.experience_score, extracted: resumeData.extracted, flags: resumeData.flags, suggestions: resumeData.suggestions } : null\n  },\n  top_suggestions: allSuggestions.slice(0, 5),\n  analyzed_at: new Date().toISOString()\n}}];"
+      },
+      "id": "node-trust-score",
+      "name": "9. Trust Score Aggregator (Weighted)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2350, 500]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Improvement Ranker & Formatter\n// Final pass: rank suggestions, add score boost estimates, format output\n\nconst d = $json;\n\n// Add tier descriptions\nconst tierDesc = {\n  Exceptional: 'Top candidate. Highly recommended.',\n  Strong: 'Solid profile. Ready for interviews.',\n  Average: 'Some gaps. Review suggestions below.',\n  Weak: 'Significant improvements needed.'\n};\n\nreturn [{ json: {\n  ...d,\n  tier_description: tierDesc[d.tier] || '',\n  total_potential_boost: d.top_suggestions.reduce((s, x) => {\n    const pts = parseInt(x.score_boost) || 0;\n    return s + pts;\n  }, 0),\n  analysis_id: 'n8n-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)\n}}];"
+      },
+      "id": "node-formatter",
+      "name": "10. Improvement Ranker & Formatter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2600, 500]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              { "name": "Content-Type", "value": "application/json" },
+              { "name": "X-Powered-By", "value": "QuestGuard-n8n-Pipeline" }
+            ]
+          }
+        }
+      },
+      "id": "node-respond",
+      "name": "11. Return Trust Score",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [2850, 500]
+    }
+  ],
+  "connections": {
+    "1. Webhook Trigger": {
+      "main": [[{ "node": "2. Input Validator & Router", "type": "main", "index": 0 }]]
+    },
+    "2. Input Validator & Router": {
+      "main": [[
+        { "node": "3a. GitHub: Fetch User Profile", "type": "main", "index": 0 },
+        { "node": "3b. GitHub: Fetch Repositories", "type": "main", "index": 0 },
+        { "node": "3c. GitHub: Fetch Activity Events", "type": "main", "index": 0 },
+        { "node": "3d. Resume: Text Preprocessor", "type": "main", "index": 0 }
+      ]]
+    },
+    "3a. GitHub: Fetch User Profile": {
+      "main": [[{ "node": "4. GitHub: Merge Raw Data", "type": "main", "index": 0 }]]
+    },
+    "3b. GitHub: Fetch Repositories": {
+      "main": [[{ "node": "4. GitHub: Merge Raw Data", "type": "main", "index": 1 }]]
+    },
+    "3c. GitHub: Fetch Activity Events": {
+      "main": [[{ "node": "4. GitHub: Merge Raw Data", "type": "main", "index": 2 }]]
+    },
+    "4. GitHub: Merge Raw Data": {
+      "main": [[{ "node": "5. GitHub: Extract Metrics", "type": "main", "index": 0 }]]
+    },
+    "5. GitHub: Extract Metrics": {
+      "main": [[{ "node": "6. GitHub: Score Activity & Contributions", "type": "main", "index": 0 }]]
+    },
+    "6. GitHub: Score Activity & Contributions": {
+      "main": [[{ "node": "7. GitHub: Generate Improvement Suggestions", "type": "main", "index": 0 }]]
+    },
+    "7. GitHub: Generate Improvement Suggestions": {
+      "main": [[{ "node": "8. Merge All Agent Results", "type": "main", "index": 0 }]]
+    },
+    "3d. Resume: Text Preprocessor": {
+      "main": [[{ "node": "4d. Resume: Entity Extraction (NLP)", "type": "main", "index": 0 }]]
+    },
+    "4d. Resume: Entity Extraction (NLP)": {
+      "main": [[{ "node": "5d. Resume: Score Consistency & Experience", "type": "main", "index": 0 }]]
+    },
+    "5d. Resume: Score Consistency & Experience": {
+      "main": [[{ "node": "6d. Resume: Generate Suggestions", "type": "main", "index": 0 }]]
+    },
+    "6d. Resume: Generate Suggestions": {
+      "main": [[{ "node": "8. Merge All Agent Results", "type": "main", "index": 1 }]]
+    },
+    "8. Merge All Agent Results": {
+      "main": [[{ "node": "9. Trust Score Aggregator (Weighted)", "type": "main", "index": 0 }]]
+    },
+    "9. Trust Score Aggregator (Weighted)": {
+      "main": [[{ "node": "10. Improvement Ranker & Formatter", "type": "main", "index": 0 }]]
+    },
+    "10. Improvement Ranker & Formatter": {
+      "main": [[{ "node": "11. Return Trust Score", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": true }
+}
