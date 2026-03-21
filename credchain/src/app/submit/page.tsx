@@ -22,7 +22,27 @@ export default function SubmitPage() {
         </div>
 
         {/* Signal Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {/* Combined */}
+          <Link
+            href="/submit/combined"
+            className="group bg-gradient-to-br from-indigo-50 to-blue-50 rounded-2xl shadow-md hover:shadow-xl border border-indigo-100 p-6 transition-all duration-300 hover:-translate-y-1 cursor-pointer"
+          >
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-700 flex items-center justify-center shadow-lg shadow-indigo-200 mb-5 group-hover:scale-110 transition-transform duration-300">
+              <Sparkles className="w-8 h-8 text-white" />
+            </div>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">Complete Analysis</h3>
+            <p className="text-sm text-gray-700 leading-relaxed mb-4">
+              Analyze GitHub + Resume together for the most accurate holistic Trust Score.
+            </p>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-indigo-700 bg-white px-3 py-1 rounded-full shadow-sm border border-indigo-100">
+                Highest Accuracy
+              </span>
+              <ArrowRight className="w-5 h-5 text-indigo-400 group-hover:text-indigo-600 group-hover:translate-x-1 transition-all" />
+            </div>
+          </Link>
+
           {/* GitHub */}
           <Link
             href="/submit/github"
