@@ -1,12 +1,9 @@
 /**
  * QuestGuard API Client
- * 
- * Provides functions to interact with the Trust Score analysis backend.
- * Includes mock data for development before the real API is ready.
+ *
+ * Calls the Next.js API routes (same origin, no CORS needed).
+ * Includes tier utilities and localStorage storage for dashboard.
  */
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-const USE_MOCK = !process.env.NEXT_PUBLIC_API_URL;
 
 // ─── Types ─────────────────────────────────────────────────────────
 
@@ -17,30 +14,27 @@ export interface TrustScoreResponse {
   breakdown: {
     github?: {
       score: number;
-      metrics: {
-        total_repos: number;
-        total_commits_last_year: number;
-        total_stars: number;
-        total_prs: number;
-        languages: string[];
-        account_age_days: number;
-        avg_commits_per_week: number;
-        has_readme_ratio: number;
-      };
+      activity_score?: number;
+      contribution_score?: number;
+      metrics: Record<string, unknown>;
       flags: string[];
       suggestions: Suggestion[];
     };
     resume?: {
       score: number;
+      consistency_score?: number;
+      experience_score?: number;
+      extracted?: Record<string, unknown>;
       flags: string[];
       suggestions: Suggestion[];
     };
     certificate?: {
       score: number;
-      institution_recognized: boolean;
+      institution_recognized?: boolean;
       suggestions: Suggestion[];
     };
   };
+  signals_provided?: string[];
   top_suggestions: Suggestion[];
 }
 
@@ -90,209 +84,67 @@ export function getTierDescription(tier: string): string {
   }
 }
 
-// ─── Mock Data ─────────────────────────────────────────────────────
-
-function generateId(): string {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === 'x' ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-}
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-async function mockGithubAnalysis(username: string): Promise<TrustScoreResponse> {
-  await delay(3000); // Simulate API call
-
-  const repos = Math.floor(Math.random() * 40) + 10;
-  const commits = Math.floor(Math.random() * 800) + 100;
-  const stars = Math.floor(Math.random() * 200);
-  const prs = Math.floor(Math.random() * 30);
-  const readmeRatio = Math.random() * 0.5 + 0.4;
-  
-  const githubScore = Math.min(100, Math.floor(
-    (repos / 50) * 20 +
-    (commits / 1000) * 25 +
-    (prs / 30) * 25 +
-    (stars / 200) * 15 +
-    readmeRatio * 15
-  ));
-
-  const flags: string[] = [];
-  const suggestions: Suggestion[] = [];
-
-  if (prs < 10) {
-    flags.push("Low PR count relative to commits");
-    suggestions.push({
-      area: "Open Source Contributions",
-      tip: "Submit PRs to 3-5 open source projects to demonstrate collaboration",
-      impact: "high",
-      score_boost: "+8 points",
-    });
-  }
-  if (readmeRatio < 0.6) {
-    flags.push(`Only ${Math.round(readmeRatio * 100)}% of repositories have README files`);
-    suggestions.push({
-      area: "Documentation",
-      tip: "Add README files to repositories missing them — shows communication skills",
-      impact: "medium",
-      score_boost: "+5 points",
-    });
-  }
-  if (repos < 20) {
-    suggestions.push({
-      area: "Portfolio Breadth",
-      tip: "Create more diverse projects across different domains",
-      impact: "medium",
-      score_boost: "+4 points",
-    });
-  }
-
-  const trustScore = githubScore;
-  const tier = getTier(trustScore);
-
-  return {
-    analysis_id: generateId(),
-    trust_score: trustScore,
-    tier,
-    breakdown: {
-      github: {
-        score: githubScore,
-        metrics: {
-          total_repos: repos,
-          total_commits_last_year: commits,
-          total_stars: stars,
-          total_prs: prs,
-          languages: ["JavaScript", "TypeScript", "Python", "Solidity"].slice(0, Math.floor(Math.random() * 3) + 2),
-          account_age_days: Math.floor(Math.random() * 2000) + 365,
-          avg_commits_per_week: Math.round((commits / 52) * 10) / 10,
-          has_readme_ratio: Math.round(readmeRatio * 100) / 100,
-        },
-        flags,
-        suggestions,
-      },
-    },
-    top_suggestions: suggestions.slice(0, 3),
-  };
-}
-
-async function mockResumeAnalysis(text: string): Promise<TrustScoreResponse> {
-  await delay(2500);
-
-  const wordCount = text.split(/\s+/).length;
-  const hasGaps = text.toLowerCase().includes("gap") || Math.random() > 0.5;
-  const hasSkillMismatch = Math.random() > 0.6;
-
-  const resumeScore = Math.min(100, Math.floor(
-    Math.min(wordCount / 300, 1) * 30 +
-    (hasGaps ? 0 : 25) +
-    (hasSkillMismatch ? 0 : 20) +
-    Math.random() * 25
-  ));
-
-  const flags: string[] = [];
-  const suggestions: Suggestion[] = [];
-
-  if (hasGaps) {
-    flags.push("Timeline gap: 8 months detected between positions (2023-2024)");
-    suggestions.push({
-      area: "Career Timeline",
-      tip: "Address the 8-month gap — mention freelancing, courses, or personal projects during that period",
-      impact: "high",
-      score_boost: "+10 points",
-    });
-  }
-
-  if (hasSkillMismatch) {
-    flags.push("Skills list doesn't match claimed Senior role");
-    suggestions.push({
-      area: "Skills Alignment",
-      tip: "For a Senior role, highlight leadership and architecture experience — not just coding",
-      impact: "high",
-      score_boost: "+7 points",
-    });
-  }
-
-  if (wordCount < 200) {
-    flags.push("Resume appears too brief");
-    suggestions.push({
-      area: "Content Depth",
-      tip: "Expand descriptions with quantified achievements (e.g., 'improved performance by 40%')",
-      impact: "medium",
-      score_boost: "+6 points",
-    });
-  }
-
-  const trustScore = resumeScore;
-  const tier = getTier(trustScore);
-
-  return {
-    analysis_id: generateId(),
-    trust_score: trustScore,
-    tier,
-    breakdown: {
-      resume: {
-        score: resumeScore,
-        flags,
-        suggestions,
-      },
-    },
-    top_suggestions: suggestions.slice(0, 3),
-  };
-}
-
-// ─── API Functions ─────────────────────────────────────────────────
+// ─── API Functions (call real Next.js API routes) ──────────────────
 
 export async function analyzeGithub(username: string): Promise<TrustScoreResponse> {
-  if (USE_MOCK) {
-    return mockGithubAnalysis(username);
-  }
-
-  const res = await fetch(`${API_URL}/api/verify/github`, {
+  const res = await fetch("/api/verify/github", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username }),
   });
-  if (!res.ok) throw new Error("GitHub analysis failed");
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(err.error || `GitHub analysis failed (${res.status})`);
+  }
+
   return res.json();
 }
 
 export async function analyzeResume(text: string): Promise<TrustScoreResponse> {
-  if (USE_MOCK) {
-    return mockResumeAnalysis(text);
-  }
-
-  const res = await fetch(`${API_URL}/api/verify/resume`, {
+  const res = await fetch("/api/verify/resume", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text }),
   });
-  if (!res.ok) throw new Error("Resume analysis failed");
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(err.error || `Resume analysis failed (${res.status})`);
+  }
+
   return res.json();
 }
 
+export async function verifyQR(payload: string, signature: string) {
+  const res = await fetch("/api/verify-qr", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ payload, signature }),
+  });
+
+  return res.json();
+}
+
+export async function checkHealth() {
+  const res = await fetch("/api/health");
+  return res.json();
+}
+
+// ─── Analysis Storage (localStorage for dashboard) ─────────────────
+
 export async function getAnalysis(id: string): Promise<TrustScoreResponse | null> {
-  // Check localStorage first (mock storage)
   if (typeof window !== "undefined") {
     const stored = localStorage.getItem(`questguard_analysis_${id}`);
     if (stored) return JSON.parse(stored);
   }
-
-  if (USE_MOCK) return null;
-
-  const res = await fetch(`${API_URL}/api/analysis/${id}`);
-  if (!res.ok) return null;
-  return res.json();
+  return null;
 }
 
 export function storeAnalysis(data: TrustScoreResponse): void {
   if (typeof window !== "undefined") {
     localStorage.setItem(`questguard_analysis_${data.analysis_id}`, JSON.stringify(data));
-    
-    // Also store in a list for the dashboard
+
     const list = JSON.parse(localStorage.getItem("questguard_analyses") || "[]");
     list.unshift({
       id: data.analysis_id,
