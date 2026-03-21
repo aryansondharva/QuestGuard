@@ -4,9 +4,10 @@ import Navbar from "@/components/Navbar";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "QuestGuard",
-  description: "Your Hiring Trust Score",
-  keywords: ["trust score", "hiring", "blockchain", "verification", "EAS", "polygon", "QR code"],
+  title: "QuestGuard — Your Hiring Trust Score | CIBIL for Careers",
+  description:
+    "AI analyzes your GitHub, resume, and certificates. Blockchain makes it tamper-proof. QR works offline. Know your hiring Trust Score today.",
+  keywords: ["trust score", "hiring", "GitHub analysis", "resume analysis", "blockchain", "EAS", "QR code", "CIBIL for hiring"],
 };
 
 export default function RootLayout({

@@ -179,3 +179,73 @@ export async function getCredential(uid: string): Promise<AttestationResult | nu
   }
 }
 
+export interface TrustScoreData {
+  name: string;
+  trustScore: number;
+  githubScore: number;
+  resumeScore: number;
+  certScore: number;
+  tier: string;
+}
+
+/**
+ * Mint Trust Score on Sepolia via MetaMask
+ */
+export async function mintTrustScore(data: TrustScoreData): Promise<string> {
+  if (typeof window === 'undefined' || !(window as any).ethereum) {
+    throw new Error('MetaMask is not installed');
+  }
+
+  try {
+    const { EAS, SchemaEncoder } = await import('@ethereum-attestation-service/eas-sdk');
+    const { ethers } = await import('ethers');
+    
+    // Connect to MetaMask
+    const provider = new ethers.providers.Web3Provider((window as any).ethereum);
+    const signer = provider.getSigner();
+    const network = await provider.getNetwork();
+
+    // Ensure Sepolia (Chain ID 11155111)
+    if (network.chainId !== 11155111) {
+      throw new Error('Please switch MetaMask to Sepolia network');
+    }
+
+    // Connect to EAS contract (Sepolia Address)
+    const EASContractAddress = '0xC2679fBD37d54388Ce493F1DB75320D236e1815e';
+    const eas = new EAS(EASContractAddress);
+    eas.connect(signer as any);
+
+    // Encode data
+    const schemaEncoder = new SchemaEncoder(
+      'string name,uint256 trustScore,uint256 githubScore,uint256 resumeScore,uint256 certScore,string tier'
+    );
+    
+    const encodedData = schemaEncoder.encodeData([
+      { name: 'name', value: data.name, type: 'string' },
+      { name: 'trustScore', value: data.trustScore, type: 'uint256' },
+      { name: 'githubScore', value: data.githubScore, type: 'uint256' },
+      { name: 'resumeScore', value: data.resumeScore, type: 'uint256' },
+      { name: 'certScore', value: data.certScore, type: 'uint256' },
+      { name: 'tier', value: data.tier, type: 'string' },
+    ]);
+
+    const schemaUID = process.env.NEXT_PUBLIC_SCHEMA_UID || '0x0000000000000000000000000000000000000000000000000000000000000000';
+
+    const tx = await eas.attest({
+      schema: schemaUID,
+      data: {
+        recipient: '0x0000000000000000000000000000000000000000',
+        expirationTime: BigInt(0),
+        revocable: true,
+        data: encodedData,
+      },
+    });
+
+    const uid = await tx.wait();
+    return uid;
+  } catch (error: any) {
+    console.error('EAS minting failed:', error);
+    throw new Error(error.message || 'Failed to mint trust score on blockchain');
+  }
+}
+

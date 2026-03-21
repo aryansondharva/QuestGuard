@@ -1,198 +1,196 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { LayoutDashboard, Plus, ShieldCheck } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
-import type { Credential } from '@/lib/supabase';
-import CredentialCard from '@/components/CredentialCard';
-import QRGenerator from '@/components/QRGenerator';
-import ZKModal from '@/components/ZKModal';
+import { LayoutDashboard, Plus, TrendingUp, Github, FileText, ArrowRight, Clock, Award } from 'lucide-react';
 import Link from 'next/link';
+import TrustScoreCircle from '@/components/TrustScoreCircle';
+import { getStoredAnalyses, getAnalysis, type TrustScoreResponse, getTierColor } from '@/lib/api';
+import QRGenerator from '@/components/QRGenerator';
 
 export default function DashboardPage() {
-  const [credentials, setCredentials] = useState<Credential[]>([]);
+  const [analyses, setAnalyses] = useState<any[]>([]);
+  const [latestAnalysis, setLatestAnalysis] = useState<TrustScoreResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [selectedQR, setSelectedQR] = useState<string | null>(null);
-  const [zkModalOpen, setZkModalOpen] = useState(false);
-  const [zkCredName, setZkCredName] = useState('');
+  const [showQR, setShowQR] = useState(false);
 
   useEffect(() => {
-    fetchCredentials();
+    loadDashboardData();
   }, []);
 
-  const fetchCredentials = async () => {
+  const loadDashboardData = async () => {
     try {
-      const { data, error } = await supabase
-        .from('credentials')
-        .select('*')
-        .order('created_at', { ascending: false });
+      // For MVP, we load from local storage mock history
+      const history = getStoredAnalyses();
+      setAnalyses(history);
 
-      if (error) throw error;
-      setCredentials(data || []);
+      if (history.length > 0) {
+        // Load the full details of the most recent analysis
+        const latest = await getAnalysis(history[0].id);
+        if (latest) {
+          setLatestAnalysis(latest);
+        }
+      }
     } catch (err) {
-      console.error('Error fetching credentials:', err);
-      // Add demo credentials if no data
-      setCredentials([
-        {
-          id: '1',
-          user_id: 'demo',
-          uid: '0x' + '1234567890abcdef'.repeat(4),
-          name: 'John Doe',
-          course: 'Computer Science',
-          institute: 'MIT',
-          created_at: new Date().toISOString(),
-        },
-      ]);
+      console.error('Error loading dashboard:', err);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleGenerateQR = (uid: string) => {
-    setSelectedQR(selectedQR === uid ? null : uid);
-  };
-
-  const handleZKVerify = (name: string) => {
-    setZkCredName(name);
-    setZkModalOpen(true);
+  const getTypeIcon = (type: string) => {
+    if (type === 'github') return <Github className="w-5 h-5" />;
+    if (type === 'resume') return <FileText className="w-5 h-5" />;
+    return <Award className="w-5 h-5" />;
   };
 
   return (
     <div className="min-h-screen py-12 sm:py-20">
       <div className="max-w-4xl mx-auto px-4 sm:px-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-10">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <div>
             <div className="flex items-center gap-2 mb-2">
               <LayoutDashboard className="w-5 h-5 text-indigo-500" />
-              <span className="text-sm font-medium text-indigo-600 uppercase tracking-wider">My Quest Profile</span>
+              <span className="text-sm font-medium text-indigo-600">Candidate Dashboard</span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-black text-gray-900 leading-tight">
-              Trust Dashboard
+            <h1 className="text-3xl sm:text-4xl font-bold text-gray-900">
+              My Profile
             </h1>
             <p className="text-gray-600 mt-1">
-              Your verified professional identity and latest AI analysis
+              Track your Trust Score and view your analysis history
             </p>
           </div>
           <Link
             href="/submit"
-            className="flex items-center justify-center gap-2 px-6 py-4 rounded-2xl text-base font-bold text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-xl shadow-indigo-200 transition-all duration-300 active:scale-95"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-medium text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-200 transition-all duration-300 hover:-translate-y-0.5"
           >
-            <Plus className="w-5 h-5" />
+            <Plus className="w-4 h-4" />
             New Analysis
           </Link>
         </div>
 
-        {/* NEW: Trust Score Summary Hero */}
-        <section className="bg-white rounded-3xl shadow-xl shadow-indigo-100/30 border border-indigo-100 p-8 mb-10 overflow-hidden relative group">
-           <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-50 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 group-hover:bg-indigo-100 transition-colors" />
-           <div className="relative z-10 flex flex-col sm:flex-row items-center gap-8">
-              <div className="flex-shrink-0">
-                 <div className="w-40 h-40 rounded-full bg-indigo-50 flex items-center justify-center border-4 border-white shadow-inner">
-                    <div className="text-center">
-                       <div className="text-5xl font-black text-indigo-600">78</div>
-                       <div className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest">Trust Score</div>
-                    </div>
-                 </div>
-              </div>
-              <div className="flex-1 text-center sm:text-left">
-                 <div className="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold uppercase tracking-widest mb-3">
-                    Tier: Strong
-                 </div>
-                 <h2 className="text-2xl font-bold text-gray-900 mb-2">Excellent Progress, John!</h2>
-                 <p className="text-sm text-gray-600 mb-6 leading-relaxed">
-                    Your profile is in the <span className="font-bold text-gray-900">top 15%</span> of developers in your region. Complete your certificate verification to reach <span className="text-indigo-600 font-bold">Exceptional</span> status.
-                 </p>
-                 <div className="flex flex-wrap gap-3">
-                    <Link href="/analysis/latest" className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1 group/link transition-colors">
-                       View Full Analysis <Plus className="w-3 h-3 group-hover/link:rotate-90 transition-transform" />
-                    </Link>
-                    <span className="text-gray-300">|</span>
-                    <Link href="/analysis/latest#suggestions" className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1 transition-colors">
-                       Improve Score (+25 pts)
-                    </Link>
-                 </div>
-              </div>
-           </div>
-        </section>
-
-        <h3 className="text-xl font-black text-gray-900 mb-6 uppercase tracking-tight flex items-center gap-2">
-           <ShieldCheck className="w-5 h-5 text-indigo-500" />
-           On-Chain Credentials
-        </h3>
-
-        {/* Loading */}
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {[1, 2].map((i) => (
-              <div key={i} className="bg-white rounded-2xl shadow-md border border-gray-100 p-6 animate-pulse">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="h-6 bg-gray-200 rounded-full w-24" />
-                  <div className="h-4 bg-gray-200 rounded w-20" />
-                </div>
-                <div className="h-5 bg-gray-200 rounded w-40 mb-3" />
-                <div className="space-y-2">
-                  <div className="h-4 bg-gray-100 rounded w-32" />
-                  <div className="h-4 bg-gray-100 rounded w-36" />
-                  <div className="h-4 bg-gray-100 rounded w-28" />
-                </div>
-              </div>
-            ))}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-pulse">
+            <div className="md:col-span-1 bg-white rounded-3xl shadow-md border border-gray-100 p-8 h-80" />
+            <div className="md:col-span-2 bg-white rounded-2xl shadow-md border border-gray-100 p-6 h-80" />
           </div>
-        ) : credentials.length === 0 ? (
+        ) : analyses.length === 0 ? (
           /* Empty State */
-          <div className="text-center py-16 bg-white rounded-2xl shadow-md border border-gray-100">
+          <div className="text-center py-16 bg-white rounded-3xl shadow-md border border-gray-100">
             <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-indigo-50 flex items-center justify-center">
-              <LayoutDashboard className="w-10 h-10 text-indigo-300" />
+              <TrendingUp className="w-10 h-10 text-indigo-300" />
             </div>
-            <h3 className="text-lg font-bold text-gray-900 mb-2">No Credentials Yet</h3>
-            <p className="text-gray-500 mb-6">Issue your first credential to get started</p>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">No Analyses Yet</h3>
+            <p className="text-gray-500 mb-6 max-w-sm mx-auto">
+              Get your first Trust Score by analyzing your GitHub profile or resume.
+            </p>
             <Link
               href="/submit"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-medium text-white bg-gradient-to-r from-indigo-500 to-purple-600 shadow-lg shadow-indigo-200 transition-all duration-300"
+              className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl text-base font-semibold text-white bg-gradient-to-r from-indigo-500 to-purple-600 shadow-xl shadow-indigo-200 hover:-translate-y-0.5 transition-all"
             >
-              <Plus className="w-4 h-4" />
-              Get Your Trust Score
+              Get Started Now
             </Link>
           </div>
         ) : (
-          /* Credentials Grid */
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {credentials.map((cred) => (
-                <div key={cred.id}>
-                  <CredentialCard
-                    credential={cred}
-                    onGenerateQR={() => handleGenerateQR(cred.uid)}
-                    onZKVerify={() => handleZKVerify(cred.course)}
-                  />
-                  {/* QR Generator (shown inline) */}
-                  {selectedQR === cred.uid && (
-                    <div className="mt-4">
-                      <QRGenerator uid={cred.uid} onClose={() => setSelectedQR(null)} />
-                    </div>
-                  )}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Primary Trust Score Display */}
+            {latestAnalysis && (
+              <div className="md:col-span-1 bg-white rounded-3xl shadow-md border border-gray-100 p-8 flex flex-col items-center justify-center text-center">
+                <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-6">Current Trust Score</h3>
+                <TrustScoreCircle
+                  score={latestAnalysis.trust_score}
+                  tier={latestAnalysis.tier}
+                  size="md"
+                />
+                
+                <div className="mt-8 w-full flex flex-col gap-3">
+                  <Link
+                    href={`/analysis/${latestAnalysis.analysis_id}`}
+                    className="w-full py-3 rounded-xl text-sm font-semibold text-white bg-gray-900 hover:bg-black transition-colors"
+                  >
+                    View Full Report
+                  </Link>
+                  <button
+                    onClick={() => setShowQR(!showQR)}
+                    className="w-full py-3 rounded-xl text-sm font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-colors"
+                  >
+                    {showQR ? 'Hide QR Code' : 'Share QR Code'}
+                  </button>
                 </div>
-              ))}
+
+                {showQR && (
+                  <div className="mt-6 w-full">
+                    <QRGenerator
+                      uid={JSON.stringify({
+                        trustScore: latestAnalysis.trust_score,
+                        tier: latestAnalysis.tier,
+                        issuedAt: Math.floor(Date.now() / 1000)
+                      })}
+                      onClose={() => setShowQR(false)}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* History List */}
+            <div className="md:col-span-2 bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
+              <div className="px-6 py-5 border-b border-gray-100 flex items-center gap-2">
+                <Clock className="w-5 h-5 text-gray-400" />
+                <h3 className="font-bold text-gray-900">Analysis History</h3>
+              </div>
+              
+              <div className="divide-y divide-gray-50">
+                {analyses.map((analysis) => (
+                  <Link
+                    key={analysis.id}
+                    href={`/analysis/${analysis.id}`}
+                    className="block p-6 hover:bg-gray-50 transition-colors group"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                          analysis.type === 'github' ? 'bg-gray-100 text-gray-700' :
+                          analysis.type === 'resume' ? 'bg-blue-100 text-blue-600' :
+                          'bg-purple-100 text-purple-600'
+                        }`}>
+                          {getTypeIcon(analysis.type)}
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2 mb-1">
+                            <h4 className="font-bold text-gray-900 capitalize">
+                              {analysis.type} Analysis
+                            </h4>
+                            <span
+                              className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-white"
+                              style={{ backgroundColor: getTierColor(analysis.tier) }}
+                            >
+                              {analysis.tier}
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-500">
+                            {new Date(analysis.created_at).toLocaleDateString()} at {new Date(analysis.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </p>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center gap-4">
+                        <div className="text-right">
+                          <div className="text-2xl font-black text-gray-900">
+                            {analysis.trust_score}
+                          </div>
+                          <div className="text-[10px] text-gray-400 font-medium uppercase">Score</div>
+                        </div>
+                        <ArrowRight className="w-5 h-5 text-gray-300 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all" />
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
             </div>
           </div>
         )}
-
-        {/* Mobile FAB */}
-        <Link
-          href="/submit"
-          className="sm:hidden fixed bottom-6 right-6 w-14 h-14 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-600 flex items-center justify-center shadow-xl shadow-indigo-300 z-40"
-        >
-          <Plus className="w-6 h-6 text-white" />
-        </Link>
       </div>
-
-      {/* ZK Modal */}
-      <ZKModal
-        isOpen={zkModalOpen}
-        onClose={() => setZkModalOpen(false)}
-        credentialName={zkCredName}
-      />
     </div>
   );
 }

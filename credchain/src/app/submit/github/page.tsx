@@ -2,265 +2,187 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Github, ArrowRight, Loader2, Sparkles, CheckCircle2, AlertCircle, XCircle } from 'lucide-react';
-import { analyzeGithub } from '@/lib/api';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Github, Loader2, ArrowLeft, Search, GitBranch, Star, GitPullRequest } from 'lucide-react';
+import { analyzeGithub, storeAnalysis } from '@/lib/api';
+import Link from 'next/link';
 import toast from 'react-hot-toast';
 
-// Rotating loading messages shown during analysis
-const LOADING_STEPS = [
-  'Connecting to GitHub API...',
-  'Fetching repositories and commits...',
-  'Analyzing repos...',
-  'Scoring activity...',
-  'Generating suggestions...',
+const loadingMessages = [
+  'Fetching repository data...',
+  'Analyzing commit patterns...',
+  'Evaluating contribution quality...',
+  'Scoring documentation coverage...',
+  'Checking open source activity...',
+  'Computing Trust Score...',
 ];
 
-type ErrorType = 'not_found' | 'rate_limited' | 'generic' | null;
-
-export default function GithubSubmit() {
+export default function GitHubSubmitPage() {
   const [username, setUsername] = useState('');
   const [loading, setLoading] = useState(false);
-  const [stepIndex, setStepIndex] = useState(0);
-  const [error, setError] = useState<ErrorType>(null);
+  const [loadingStep, setLoadingStep] = useState(0);
   const router = useRouter();
 
-  const handleAnalyze = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = username.trim();
-    if (!trimmed) {
+    if (!username.trim()) {
       toast.error('Please enter a GitHub username');
       return;
     }
 
-    // Reset error and start loading
-    setError(null);
     setLoading(true);
-    setStepIndex(0);
+    setLoadingStep(0);
 
-    // Rotate through loading messages every ~900ms
-    const intervals: ReturnType<typeof setInterval>[] = [];
-    LOADING_STEPS.forEach((_, i) => {
-      if (i === 0) return;
-      intervals.push(
-        setTimeout(() => setStepIndex(i), i * 900) as unknown as ReturnType<typeof setInterval>
-      );
-    });
+    // Cycle through loading messages
+    const interval = setInterval(() => {
+      setLoadingStep((prev) => (prev + 1) % loadingMessages.length);
+    }, 500);
 
     try {
-      const result = await analyzeGithub(trimmed);
-      intervals.forEach(clearTimeout);
+      const result = await analyzeGithub(username.trim());
+      storeAnalysis(result);
+      clearInterval(interval);
       toast.success('Analysis complete!');
       router.push(`/analysis/${result.analysis_id}`);
-    } catch (err: unknown) {
-      intervals.forEach(clearTimeout);
+    } catch (err) {
+      console.error('Analysis error:', err);
+      clearInterval(interval);
+      toast.error('Failed to analyze GitHub profile');
+    } finally {
       setLoading(false);
-
-      // Detect specific error types from the API
-      const msg = err instanceof Error ? err.message.toLowerCase() : '';
-      if (msg.includes('not found') || msg.includes('404')) {
-        setError('not_found');
-      } else if (msg.includes('rate limit') || msg.includes('429')) {
-        setError('rate_limited');
-      } else {
-        setError('generic');
-        toast.error('Analysis failed. Please try again.');
-      }
     }
   };
 
-  const errorConfig: Record<NonNullable<ErrorType>, { icon: React.ReactNode; title: string; body: string; color: string }> = {
-    not_found: {
-      icon: <XCircle className="w-5 h-5 text-red-500" />,
-      title: 'GitHub user not found',
-      body: `We couldn't find a public GitHub account for "${username}". Check the username and try again.`,
-      color: 'bg-red-50 border-red-200 text-red-800',
-    },
-    rate_limited: {
-      icon: <AlertCircle className="w-5 h-5 text-amber-500" />,
-      title: 'Rate limited — try again in a minute',
-      body: 'The GitHub API is temporarily limiting requests. Please wait 60 seconds and try again.',
-      color: 'bg-amber-50 border-amber-200 text-amber-800',
-    },
-    generic: {
-      icon: <AlertCircle className="w-5 h-5 text-red-500" />,
-      title: 'Analysis failed',
-      body: 'Something went wrong fetching your GitHub data. Please try again.',
-      color: 'bg-red-50 border-red-200 text-red-800',
-    },
-  };
-
   return (
-    <div className="min-h-screen py-16 sm:py-24">
+    <div className="min-h-screen py-12 sm:py-20">
       <div className="max-w-xl mx-auto px-4 sm:px-6">
+        {/* Back Link */}
+        <Link
+          href="/submit"
+          className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-indigo-600 mb-6 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to Submit Hub
+        </Link>
+
         {/* Header */}
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-50 border border-indigo-100 mb-6">
-            <Github className="w-4 h-4 text-indigo-500" />
-            <span className="text-sm font-medium text-indigo-600">Step 1: Code Verification</span>
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-900 border border-gray-700 mb-4">
+            <Github className="w-4 h-4 text-white" />
+            <span className="text-sm font-medium text-gray-200">GitHub Analysis</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-3">
-            Analyze GitHub Profile
+          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-2">
+            Analyze Your GitHub
           </h1>
           <p className="text-gray-600">
-            Verify your engineering impact by analyzing your public contributions.
+            Enter your GitHub username and our AI will score your developer profile
           </p>
         </div>
 
-        {/* Input Card */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="bg-white rounded-3xl shadow-xl shadow-indigo-100/50 border border-gray-100 p-6 sm:p-8"
-        >
-          <form onSubmit={handleAnalyze} className="space-y-6">
-            <div>
-              <label className="block text-sm font-bold text-gray-700 mb-3">
-                GitHub Username
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <span className="text-gray-400 font-medium">github.com/</span>
+        {/* Form */}
+        {!loading ? (
+          <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-md border border-gray-100 p-6 sm:p-8">
+            <div className="space-y-5">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  GitHub Username
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Github className="w-5 h-5 text-gray-400" />
+                  </div>
+                  <input
+                    type="text"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="e.g. octocat"
+                    className="w-full pl-12 pr-4 py-3.5 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 text-base"
+                    autoFocus
+                  />
                 </div>
-                <input
-                  type="text"
-                  id="github-username-input"
-                  value={username}
-                  onChange={(e) => {
-                    setUsername(e.target.value.trim());
-                    if (error) setError(null); // clear error on edit
-                  }}
-                  placeholder="username"
-                  className="w-full pl-28 pr-4 py-4 rounded-2xl border-2 border-gray-50 bg-gray-50/50 text-gray-900 placeholder-gray-400 focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all outline-none"
-                  disabled={loading}
-                  autoFocus
-                  autoComplete="off"
-                />
+              </div>
+
+              {/* What we analyze */}
+              <div className="bg-gray-50 rounded-xl p-4 space-y-3">
+                <h4 className="text-sm font-semibold text-gray-700">What we analyze:</h4>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { icon: GitBranch, label: 'Repositories & Languages' },
+                    { icon: Search, label: 'Commit Frequency' },
+                    { icon: GitPullRequest, label: 'Pull Requests' },
+                    { icon: Star, label: 'Stars & Engagement' },
+                  ].map((item) => (
+                    <div key={item.label} className="flex items-center gap-2 text-xs text-gray-600">
+                      <item.icon className="w-3.5 h-3.5 text-indigo-400" />
+                      {item.label}
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
 
-            {/* Error Banner */}
-            <AnimatePresence>
-              {error && (
-                <motion.div
-                  key="error"
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  className={`flex items-start gap-3 p-4 rounded-2xl border ${errorConfig[error].color}`}
-                >
-                  <div className="flex-shrink-0 mt-0.5">{errorConfig[error].icon}</div>
-                  <div>
-                    <p className="text-sm font-bold mb-0.5">{errorConfig[error].title}</p>
-                    <p className="text-xs leading-relaxed opacity-80">{errorConfig[error].body}</p>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
             <button
               type="submit"
-              id="github-analyze-btn"
-              disabled={loading || !username.trim()}
-              className="w-full group relative flex items-center justify-center gap-3 px-8 py-5 rounded-2xl text-lg font-bold text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-xl shadow-indigo-200 hover:shadow-indigo-300 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 active:scale-95"
+              className="w-full mt-6 flex items-center justify-center gap-2 px-6 py-4 rounded-xl text-base font-semibold text-white bg-gradient-to-r from-gray-800 to-gray-900 hover:from-gray-900 hover:to-black shadow-lg shadow-gray-300 transition-all duration-300 hover:-translate-y-0.5"
             >
-              <AnimatePresence mode="wait">
-                {loading ? (
-                  <motion.div
-                    key="loading"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="flex items-center gap-3"
-                  >
-                    <Loader2 className="w-6 h-6 animate-spin" />
-                    <span>Analyzing Profile...</span>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="idle"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="flex items-center gap-3"
-                  >
-                    <span>Analyze Profile</span>
-                    <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              <Search className="w-5 h-5" />
+              Analyze Profile
             </button>
           </form>
-
-          {/* Progress State */}
-          <AnimatePresence>
-            {loading && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="mt-8 pt-6 border-t border-gray-100 overflow-hidden"
-              >
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={stepIndex}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.3 }}
-                    className="flex items-center gap-3 text-indigo-600 mb-4"
-                  >
-                    <Sparkles className="w-5 h-5 animate-pulse flex-shrink-0" />
-                    <span className="text-sm font-bold tracking-wide uppercase">
-                      {LOADING_STEPS[stepIndex]}
-                    </span>
-                  </motion.div>
-                </AnimatePresence>
-
-                {/* Multi-step dots */}
-                <div className="flex items-center gap-2 mb-4">
-                  {LOADING_STEPS.map((_, i) => (
-                    <div
-                      key={i}
-                      className={`h-1.5 rounded-full transition-all duration-500 ${
-                        i <= stepIndex
-                          ? 'bg-indigo-500 flex-1'
-                          : 'bg-gray-200 w-4'
-                      }`}
-                    />
-                  ))}
-                </div>
-
-                <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-                  <motion.div
-                    className="h-full bg-gradient-to-r from-indigo-500 to-purple-600"
-                    initial={{ width: '5%' }}
-                    animate={{ width: '95%' }}
-                    transition={{ duration: 4.5, ease: 'linear' }}
-                  />
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.div>
-
-        {/* Feature Chips */}
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {[
-            'AST Parsing for code quality',
-            'Commit consistency check',
-            'PR & contribution analysis',
-            'Language diversity score',
-          ].map((item) => (
-            <div
-              key={item}
-              className="flex items-center gap-2 px-4 py-3 rounded-xl bg-white border border-gray-100 shadow-sm"
-            >
-              <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-              <span className="text-xs font-medium text-gray-600">{item}</span>
+        ) : (
+          /* Loading State */
+          <div className="bg-white rounded-2xl shadow-md border border-gray-100 p-8 text-center">
+            <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-gray-900 flex items-center justify-center">
+              <Loader2 className="w-10 h-10 text-white animate-spin" />
             </div>
-          ))}
-        </div>
+            <h2 className="text-lg font-bold text-gray-900 mb-2">Analyzing @{username}</h2>
+            <p className="text-sm text-indigo-500 font-medium animate-pulse">
+              {loadingMessages[loadingStep]}
+            </p>
+
+            {/* Progress Indicators */}
+            <div className="mt-8 space-y-3">
+              {loadingMessages.map((msg, i) => (
+                <div
+                  key={msg}
+                  className={`flex items-center gap-3 px-4 py-2 rounded-xl transition-all duration-300 ${
+                    i < loadingStep
+                      ? 'bg-emerald-50 border border-emerald-200'
+                      : i === loadingStep
+                      ? 'bg-indigo-50 border border-indigo-200'
+                      : 'bg-gray-50 border border-gray-100'
+                  }`}
+                >
+                  <div
+                    className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 ${
+                      i < loadingStep
+                        ? 'bg-emerald-500'
+                        : i === loadingStep
+                        ? 'bg-indigo-500'
+                        : 'bg-gray-200'
+                    }`}
+                  >
+                    {i < loadingStep ? (
+                      <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                      </svg>
+                    ) : i === loadingStep ? (
+                      <Loader2 className="w-3.5 h-3.5 text-white animate-spin" />
+                    ) : (
+                      <div className="w-2 h-2 rounded-full bg-gray-400" />
+                    )}
+                  </div>
+                  <span
+                    className={`text-xs font-medium ${
+                      i < loadingStep ? 'text-emerald-700' : i === loadingStep ? 'text-indigo-700' : 'text-gray-400'
+                    }`}
+                  >
+                    {msg}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,0 +1,22 @@
+[
+  {
+    "username": "octocat",
+    "description": "Used by GitHub to demonstrate features.",
+    "expected_score_range": "High (90-100)"
+  },
+  {
+    "username": "abid-hasan",
+    "description": "Backend AI dev, lots of open source commits.",
+    "expected_score_range": "Strong (70-89)"
+  },
+  {
+    "username": "ayush-svnit",
+    "description": "Frontend lead, lots of React repos.",
+    "expected_score_range": "Strong (70-89)"
+  },
+  {
+    "username": "dummy-user-123",
+    "description": "New account, no commits, 1 fork.",
+    "expected_score_range": "Weak (< 50)"
+  }
+]

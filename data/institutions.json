@@ -1,0 +1,37 @@
+[
+  {
+    "id": "INST_001",
+    "name": "Sardar Vallabhbhai National Institute of Technology (SVNIT)",
+    "tier": "Tier 1",
+    "type": "Government",
+    "verification_endpoint": "https://verification.svnit.ac.in/api/verify"
+  },
+  {
+    "id": "INST_002",
+    "name": "Indian Institute of Technology Bombay (IITB)",
+    "tier": "Tier 1",
+    "type": "Government",
+    "verification_endpoint": "https://verification.iitb.ac.in/api/verify"
+  },
+  {
+    "id": "INST_003",
+    "name": "BITS Pilani",
+    "tier": "Tier 1",
+    "type": "Private",
+    "verification_endpoint": "https://verification.bits-pilani.ac.in/api/verify"
+  },
+  {
+    "id": "CERT_PROVIDER_001",
+    "name": "Google",
+    "tier": "Tier 1",
+    "type": "Industry",
+    "verification_endpoint": "https://google.com/verify-cert"
+  },
+  {
+    "id": "CERT_PROVIDER_002",
+    "name": "Amazon Web Services (AWS)",
+    "tier": "Tier 1",
+    "type": "Industry",
+    "verification_endpoint": "https://aws.amazon.com/verify-cert"
+  }
+]

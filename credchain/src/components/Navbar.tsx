@@ -6,7 +6,7 @@ import { Shield, Menu, X } from 'lucide-react';
 
 const navLinks = [
   { href: '/', label: 'Home' },
-  { href: '/submit', label: 'Submit' },
+  { href: '/submit', label: 'Analyze' },
   { href: '/dashboard', label: 'Dashboard' },
   { href: '/scan', label: 'Scan QR' },
 ];
@@ -43,7 +43,7 @@ export default function Navbar() {
               href="/submit"
               className="ml-2 px-5 py-2.5 rounded-xl text-sm font-medium text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-200 hover:shadow-indigo-300 transition-all duration-300"
             >
-              Get Started
+              Get Your Score
             </Link>
           </div>
 
@@ -76,7 +76,7 @@ export default function Navbar() {
               onClick={() => setMobileOpen(false)}
               className="block px-4 py-3 rounded-xl text-sm font-medium text-center text-white bg-gradient-to-r from-indigo-500 to-purple-600 shadow-lg"
             >
-              Get Started
+              Get Your Score
             </Link>
           </div>
         </div>

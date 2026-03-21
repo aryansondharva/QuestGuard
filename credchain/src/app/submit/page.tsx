@@ -1,118 +1,122 @@
 'use client';
 
 import Link from 'next/link';
-import { Github, FileText, Award, ChevronRight, Lock } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Github, FileText, Award, ArrowRight, Sparkles } from 'lucide-react';
 
-const submitOptions = [
-  {
-    id: 'github',
-    title: 'Analyze GitHub Profile',
-    description: 'We analyze your commits, PRs, repos, and contribution patterns to verify your engineering impact.',
-    icon: Github,
-    href: '/submit/github',
-    color: 'indigo',
-    gradient: 'from-indigo-500 to-purple-600',
-    available: true
-  },
-  {
-    id: 'resume',
-    title: 'Analyze Resume',
-    description: 'Paste your resume or LinkedIn profile for AI-driven gap analysis and skill-role alignment check.',
-    icon: FileText,
-    href: '/submit/resume',
-    color: 'emerald',
-    gradient: 'from-emerald-500 to-teal-500',
-    available: true
-  },
-  {
-    id: 'certificate',
-    title: 'Verify Certificate',
-    description: 'Upload your professional certifications for OCR-based institution and validity matching.',
-    icon: Award,
-    href: '#',
-    color: 'amber',
-    gradient: 'from-amber-400 to-orange-500',
-    available: false,
-    tag: 'Coming Soon'
-  }
-];
-
-export default function SubmitHub() {
+export default function SubmitPage() {
   return (
-    <div className="min-h-screen py-16 sm:py-24">
+    <div className="min-h-screen py-12 sm:py-20">
       <div className="max-w-4xl mx-auto px-4 sm:px-6">
         {/* Header */}
         <div className="text-center mb-12">
-          <h1 className="text-3xl sm:text-5xl font-extrabold text-gray-900 mb-4">
-            Get Your <span className="text-indigo-600">Trust Score</span>
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-50 border border-indigo-100 mb-4">
+            <Sparkles className="w-4 h-4 text-indigo-500" />
+            <span className="text-sm font-medium text-indigo-600">AI-Powered Analysis</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-3">
+            Get Your Trust Score
           </h1>
-          <p className="text-gray-600 text-lg max-w-xl mx-auto">
-            Select a professional signal to analyze. The more signals you provide, the higher your score can become.
+          <p className="text-gray-600 max-w-md mx-auto">
+            Choose a signal to analyze. Each one contributes to your overall Trust Score. The more you submit, the more accurate your score.
           </p>
         </div>
 
-        {/* Options Grid */}
-        <div className="grid grid-cols-1 gap-6">
-          {submitOptions.map((option, index) => (
-            <motion.div
-              key={option.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.1 }}
-            >
-              <Link
-                href={option.href}
-                className={`group relative flex flex-col sm:flex-row items-center gap-6 p-8 rounded-3xl border border-gray-100 bg-white shadow-md hover:shadow-xl transition-all duration-300 ${!option.available ? 'opacity-75 grayscale pointer-events-none' : 'hover:-translate-y-1'}`}
-              >
-                {/* Icon */}
-                <div className={`w-20 h-20 rounded-2xl bg-gradient-to-br ${option.gradient} flex items-center justify-center text-white shadow-lg group-hover:scale-110 transition-transform duration-300`}>
-                  <option.icon className="w-10 h-10" />
-                </div>
+        {/* Signal Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {/* Combined */}
+          <Link
+            href="/submit/combined"
+            className="group bg-gradient-to-br from-indigo-50 to-blue-50 rounded-2xl shadow-md hover:shadow-xl border border-indigo-100 p-6 transition-all duration-300 hover:-translate-y-1 cursor-pointer"
+          >
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-700 flex items-center justify-center shadow-lg shadow-indigo-200 mb-5 group-hover:scale-110 transition-transform duration-300">
+              <Sparkles className="w-8 h-8 text-white" />
+            </div>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">Complete Analysis</h3>
+            <p className="text-sm text-gray-700 leading-relaxed mb-4">
+              Analyze GitHub + Resume together for the most accurate holistic Trust Score.
+            </p>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-indigo-700 bg-white px-3 py-1 rounded-full shadow-sm border border-indigo-100">
+                Highest Accuracy
+              </span>
+              <ArrowRight className="w-5 h-5 text-indigo-400 group-hover:text-indigo-600 group-hover:translate-x-1 transition-all" />
+            </div>
+          </Link>
 
-                {/* Content */}
-                <div className="flex-1 text-center sm:text-left">
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-2">
-                    <h3 className="text-xl font-bold text-gray-900 lowercase md:uppercase lg:uppercase">
-                      {option.title}
-                    </h3>
-                    {option.tag && (
-                      <span className="inline-flex self-center sm:self-auto px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-gray-100 text-gray-500 border border-gray-200">
-                        {option.tag}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-gray-600 leading-relaxed mb-1">
-                    {option.description}
-                  </p>
-                </div>
+          {/* GitHub */}
+          <Link
+            href="/submit/github"
+            className="group bg-white rounded-2xl shadow-md hover:shadow-xl border border-gray-100 p-6 transition-all duration-300 hover:-translate-y-1 cursor-pointer"
+          >
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center shadow-lg shadow-gray-300 mb-5 group-hover:scale-110 transition-transform duration-300">
+              <Github className="w-8 h-8 text-white" />
+            </div>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">Analyze GitHub</h3>
+            <p className="text-sm text-gray-600 leading-relaxed mb-4">
+              We analyze your repos, commits, PRs, stars, and languages to score your developer profile.
+            </p>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-indigo-500 bg-indigo-50 px-3 py-1 rounded-full">
+                35% weight
+              </span>
+              <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all" />
+            </div>
+          </Link>
 
-                {/* Arrow */}
-                {option.available && (
-                  <div className="hidden sm:flex w-12 h-12 rounded-full bg-gray-50 items-center justify-center text-gray-400 group-hover:bg-indigo-50 group-hover:text-indigo-500 transition-colors">
-                    <ChevronRight className="w-6 h-6" />
-                  </div>
-                )}
-                
-                {!option.available && (
-                   <Lock className="absolute top-6 right-6 w-5 h-5 text-gray-400" />
-                )}
-              </Link>
-            </motion.div>
-          ))}
+          {/* Resume */}
+          <Link
+            href="/submit/resume"
+            className="group bg-white rounded-2xl shadow-md hover:shadow-xl border border-gray-100 p-6 transition-all duration-300 hover:-translate-y-1 cursor-pointer"
+          >
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center shadow-lg shadow-blue-200 mb-5 group-hover:scale-110 transition-transform duration-300">
+              <FileText className="w-8 h-8 text-white" />
+            </div>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">Analyze Resume</h3>
+            <p className="text-sm text-gray-600 leading-relaxed mb-4">
+              Paste your resume or LinkedIn text. We check timelines, skills alignment, and consistency.
+            </p>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-blue-500 bg-blue-50 px-3 py-1 rounded-full">
+                35% weight
+              </span>
+              <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-blue-500 group-hover:translate-x-1 transition-all" />
+            </div>
+          </Link>
+
+          {/* Certificate (Stretch) */}
+          <div className="group bg-white rounded-2xl shadow-md border border-gray-100 p-6 opacity-60 relative overflow-hidden">
+            <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase tracking-wider">
+              Coming Soon
+            </div>
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center shadow-lg shadow-purple-200 mb-5">
+              <Award className="w-8 h-8 text-white" />
+            </div>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">Verify Certificate</h3>
+            <p className="text-sm text-gray-600 leading-relaxed mb-4">
+              Upload a certificate image. We verify the institution and authenticity using OCR.
+            </p>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-purple-500 bg-purple-50 px-3 py-1 rounded-full">
+                20% weight
+              </span>
+              <ArrowRight className="w-5 h-5 text-gray-300" />
+            </div>
+          </div>
         </div>
 
-        {/* Info Footer */}
-        <div className="mt-12 p-6 rounded-2xl bg-indigo-50/50 border border-indigo-100 flex items-start gap-4">
-           <div className="p-2 rounded-lg bg-indigo-100 text-indigo-600">
-             <Award className="w-5 h-5" />
-           </div>
-           <div>
-             <h4 className="text-sm font-bold text-indigo-900 mb-1">Trust Score Algorithm</h4>
-             <p className="text-sm text-indigo-700 leading-relaxed">
-               QuestGuard uses weighted analysis: GitHub (35%) + Resume (35%) + Certificates (20%) + Completeness (10%). All scores are tamper-proof on the Polygon blockchain.
-             </p>
-           </div>
+        {/* Info Note */}
+        <div className="mt-8 bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-100 rounded-2xl p-5">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center flex-shrink-0">
+              <Sparkles className="w-5 h-5 text-indigo-500" />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-gray-900 mb-1">How Scoring Works</h4>
+              <p className="text-sm text-gray-600">
+                Each signal is scored 0-100. Your Trust Score is a weighted average: GitHub (35%) + Resume (35%) + Certificates (20%) + Completeness bonus (10%). Submit more signals for a higher accuracy score.
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     </div>

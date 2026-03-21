@@ -1,149 +1,194 @@
 /**
  * QuestGuard API Client
- * 
- * Handles communication with the FastAPI backend.
- * Provides mock data for hackathon demo development.
+ *
+ * Calls the Next.js API routes (same origin, no CORS needed).
+ * Includes tier utilities and localStorage storage for dashboard.
  */
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+// ─── Types ─────────────────────────────────────────────────────────
 
-export interface AnalysisResponse {
+export interface TrustScoreResponse {
   analysis_id: string;
   trust_score: number;
-  tier: string;
+  tier: "Exceptional" | "Strong" | "Average" | "Weak";
   breakdown: {
     github?: {
       score: number;
-      metrics: any;
+      activity_score?: number;
+      contribution_score?: number;
+      metrics: {
+        total_repos?: number;
+        total_commits_last_year?: number;
+        total_stars?: number;
+        total_prs?: number;
+        languages?: string[];
+        account_age_days?: number;
+        avg_commits_per_week?: number;
+        has_readme_ratio?: number;
+        [key: string]: unknown;
+      };
       flags: string[];
-      suggestions: any[];
+      suggestions: Suggestion[];
     };
     resume?: {
       score: number;
+      consistency_score?: number;
+      experience_score?: number;
+      extracted?: Record<string, unknown>;
       flags: string[];
-      suggestions: any[];
+      suggestions: Suggestion[];
     };
     certificate?: {
       score: number;
-      institution_recognized: boolean;
-      suggestions: any[];
+      institution_recognized?: boolean;
+      suggestions: Suggestion[];
     };
   };
-  top_suggestions: string[];
+  signals_provided?: string[];
+  top_suggestions: Suggestion[];
 }
 
-const MOCK_RESPONSE: AnalysisResponse = {
-  analysis_id: "mock-123",
-  trust_score: 78,
-  tier: "Strong",
-  breakdown: {
-    github: {
-      score: 82,
-      metrics: {
-        total_repos: 42,
-        total_commits_last_year: 847,
-        total_stars: 156,
-        total_prs: 23,
-        languages: ["Python", "TypeScript", "Solidity"],
-        account_age_days: 1825,
-        avg_commits_per_week: 16.3,
-        has_readme_ratio: 0.7
-      },
-      flags: ["Low PR count relative to commits"],
-      suggestions: [
-        {
-          area: "Open Source Contributions",
-          tip: "Submit PRs to 3-5 open source projects to demonstrate collaboration",
-          impact: "high",
-          score_boost: "+8 points"
-        },
-        {
-          area: "Documentation",
-          tip: "Add README files to repositories missing them (30% of yours lack one)",
-          impact: "medium",
-          score_boost: "+5 points"
-        }
-      ]
-    },
-    resume: {
-      score: 65,
-      flags: [
-        "Timeline gap: 8 months between positions (2023-2024)",
-        "Skills list doesn't match claimed Senior role"
-      ],
-      suggestions: [
-        {
-          area: "Career Timeline",
-          tip: "Address the 8-month gap — mention freelancing, courses, or personal projects",
-          impact: "high",
-          score_boost: "+10 points"
-        },
-        {
-          area: "Skills Alignment",
-          tip: "For a Senior role, highlight leadership and architecture experience",
-          impact: "high",
-          score_boost: "+7 points"
-        }
-      ]
-    },
-    certificate: {
-      score: 92,
-      institution_recognized: true,
-      suggestions: []
-    }
-  },
-  top_suggestions: [
-    "Address resume timeline gap (+10 pts)",
-    "Contribute to open source (+8 pts)",
-    "Align skills with target role (+7 pts)"
-  ]
-};
-
-async function simulateDelay(ms: number = 2000) {
-  return new Promise(resolve => setTimeout(resolve, ms));
+export interface Suggestion {
+  area: string;
+  tip: string;
+  impact: "high" | "medium" | "low";
+  score_boost: string;
 }
 
-export async function analyzeGithub(username: string): Promise<AnalysisResponse> {
-  // Try real API first
-  try {
-    const res = await fetch(`${API_URL}/api/verify/github`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username }),
+// ─── Tier Logic ────────────────────────────────────────────────────
+
+export function getTier(score: number): "Exceptional" | "Strong" | "Average" | "Weak" {
+  if (score >= 85) return "Exceptional";
+  if (score >= 70) return "Strong";
+  if (score >= 50) return "Average";
+  return "Weak";
+}
+
+export function getTierColor(tier: string): string {
+  switch (tier) {
+    case "Exceptional": return "#22c55e";
+    case "Strong": return "#22c55e";
+    case "Average": return "#f59e0b";
+    case "Weak": return "#ef4444";
+    default: return "#6366f1";
+  }
+}
+
+export function getTierGradient(tier: string): string {
+  switch (tier) {
+    case "Exceptional": return "from-emerald-500 to-green-400";
+    case "Strong": return "from-emerald-500 to-teal-400";
+    case "Average": return "from-amber-500 to-yellow-400";
+    case "Weak": return "from-red-500 to-rose-400";
+    default: return "from-indigo-500 to-purple-500";
+  }
+}
+
+export function getTierDescription(tier: string): string {
+  switch (tier) {
+    case "Exceptional": return "Top candidate. Highly recommended.";
+    case "Strong": return "Solid profile. Ready for interviews.";
+    case "Average": return "Some gaps. Review suggestions.";
+    case "Weak": return "Significant improvements needed.";
+    default: return "";
+  }
+}
+
+// ─── API Functions (call real Next.js API routes) ──────────────────
+
+export async function analyzeGithub(username: string): Promise<TrustScoreResponse> {
+  const res = await fetch("/api/verify/github", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(err.error || `GitHub analysis failed (${res.status})`);
+  }
+
+  return res.json();
+}
+
+export async function analyzeResume(text: string): Promise<TrustScoreResponse> {
+  const res = await fetch("/api/verify/resume", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(err.error || `Resume analysis failed (${res.status})`);
+  }
+
+  return res.json();
+}
+
+export async function analyzeCombined(username: string, resumeText: string, name?: string): Promise<TrustScoreResponse> {
+  const res = await fetch("/api/analyze", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      github_username: username,
+      resume_text: resumeText,
+      name: name || "User Name"
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(err.error || `Combined analysis failed (${res.status})`);
+  }
+
+  return res.json();
+}
+
+export async function verifyQR(payload: string, signature: string) {
+  const res = await fetch("/api/verify-qr", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ payload, signature }),
+  });
+
+  return res.json();
+}
+
+export async function checkHealth() {
+  const res = await fetch("/api/health");
+  return res.json();
+}
+
+// ─── Analysis Storage (localStorage for dashboard) ─────────────────
+
+export async function getAnalysis(id: string): Promise<TrustScoreResponse | null> {
+  if (typeof window !== "undefined") {
+    const stored = localStorage.getItem(`questguard_analysis_${id}`);
+    if (stored) return JSON.parse(stored);
+  }
+  return null;
+}
+
+export function storeAnalysis(data: TrustScoreResponse): void {
+  if (typeof window !== "undefined") {
+    localStorage.setItem(`questguard_analysis_${data.analysis_id}`, JSON.stringify(data));
+
+    const list = JSON.parse(localStorage.getItem("questguard_analyses") || "[]");
+    list.unshift({
+      id: data.analysis_id,
+      trust_score: data.trust_score,
+      tier: data.tier,
+      type: data.breakdown.github ? "github" : data.breakdown.resume ? "resume" : "certificate",
+      created_at: new Date().toISOString(),
     });
-    if (res.ok) return await res.json();
-  } catch (err) {
-    console.warn("Real API failed, falling back to mock data", err);
+    localStorage.setItem("questguard_analyses", JSON.stringify(list));
   }
-
-  // Fallback to mock
-  await simulateDelay(2500);
-  return MOCK_RESPONSE;
 }
 
-export async function analyzeResume(text: string): Promise<AnalysisResponse> {
-  try {
-    const res = await fetch(`${API_URL}/api/verify/resume`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
-    });
-    if (res.ok) return await res.json();
-  } catch (err) {
-    console.warn("Real API failed, falling back to mock data", err);
+export function getStoredAnalyses(): { id: string; trust_score: number; tier: string; type: string; created_at: string }[] {
+  if (typeof window !== "undefined") {
+    return JSON.parse(localStorage.getItem("questguard_analyses") || "[]");
   }
-
-  await simulateDelay(3000);
-  return MOCK_RESPONSE;
-}
-
-export async function getAnalysis(id: string): Promise<AnalysisResponse> {
-  try {
-    const res = await fetch(`${API_URL}/api/analysis/${id}`);
-    if (res.ok) return await res.json();
-  } catch (err) {
-    console.warn("Real API failed, falling back to mock data", err);
-  }
-
-  return MOCK_RESPONSE;
+  return [];
 }
