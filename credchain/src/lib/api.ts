@@ -1,9 +1,11 @@
 /**
- * API Client for QuestGuard Trust Score
+ * QuestGuard API Client
  *
- * Calls the Next.js API routes (same origin).
- * No CORS issues since everything runs in the same Next.js app.
+ * Calls the Next.js API routes (same origin, no CORS needed).
+ * Includes tier utilities and localStorage storage for dashboard.
  */
+
+// ─── Types ─────────────────────────────────────────────────────────
 
 export interface TrustScoreResponse {
   analysis_id: string;
@@ -12,26 +14,27 @@ export interface TrustScoreResponse {
   breakdown: {
     github?: {
       score: number;
-      activity_score: number;
-      contribution_score: number;
+      activity_score?: number;
+      contribution_score?: number;
       metrics: Record<string, unknown>;
       flags: string[];
       suggestions: Suggestion[];
     };
     resume?: {
       score: number;
-      consistency_score: number;
-      experience_score: number;
-      extracted: Record<string, unknown>;
+      consistency_score?: number;
+      experience_score?: number;
+      extracted?: Record<string, unknown>;
       flags: string[];
       suggestions: Suggestion[];
     };
     certificate?: {
       score: number;
+      institution_recognized?: boolean;
       suggestions: Suggestion[];
     };
   };
-  signals_provided: string[];
+  signals_provided?: string[];
   top_suggestions: Suggestion[];
 }
 
@@ -42,7 +45,48 @@ export interface Suggestion {
   score_boost: string;
 }
 
-export async function analyzeGitHub(username: string): Promise<TrustScoreResponse> {
+// ─── Tier Logic ────────────────────────────────────────────────────
+
+export function getTier(score: number): "Exceptional" | "Strong" | "Average" | "Weak" {
+  if (score >= 85) return "Exceptional";
+  if (score >= 70) return "Strong";
+  if (score >= 50) return "Average";
+  return "Weak";
+}
+
+export function getTierColor(tier: string): string {
+  switch (tier) {
+    case "Exceptional": return "#22c55e";
+    case "Strong": return "#22c55e";
+    case "Average": return "#f59e0b";
+    case "Weak": return "#ef4444";
+    default: return "#6366f1";
+  }
+}
+
+export function getTierGradient(tier: string): string {
+  switch (tier) {
+    case "Exceptional": return "from-emerald-500 to-green-400";
+    case "Strong": return "from-emerald-500 to-teal-400";
+    case "Average": return "from-amber-500 to-yellow-400";
+    case "Weak": return "from-red-500 to-rose-400";
+    default: return "from-indigo-500 to-purple-500";
+  }
+}
+
+export function getTierDescription(tier: string): string {
+  switch (tier) {
+    case "Exceptional": return "Top candidate. Highly recommended.";
+    case "Strong": return "Solid profile. Ready for interviews.";
+    case "Average": return "Some gaps. Review suggestions.";
+    case "Weak": return "Significant improvements needed.";
+    default: return "";
+  }
+}
+
+// ─── API Functions (call real Next.js API routes) ──────────────────
+
+export async function analyzeGithub(username: string): Promise<TrustScoreResponse> {
   const res = await fetch("/api/verify/github", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -85,4 +129,37 @@ export async function verifyQR(payload: string, signature: string) {
 export async function checkHealth() {
   const res = await fetch("/api/health");
   return res.json();
+}
+
+// ─── Analysis Storage (localStorage for dashboard) ─────────────────
+
+export async function getAnalysis(id: string): Promise<TrustScoreResponse | null> {
+  if (typeof window !== "undefined") {
+    const stored = localStorage.getItem(`questguard_analysis_${id}`);
+    if (stored) return JSON.parse(stored);
+  }
+  return null;
+}
+
+export function storeAnalysis(data: TrustScoreResponse): void {
+  if (typeof window !== "undefined") {
+    localStorage.setItem(`questguard_analysis_${data.analysis_id}`, JSON.stringify(data));
+
+    const list = JSON.parse(localStorage.getItem("questguard_analyses") || "[]");
+    list.unshift({
+      id: data.analysis_id,
+      trust_score: data.trust_score,
+      tier: data.tier,
+      type: data.breakdown.github ? "github" : data.breakdown.resume ? "resume" : "certificate",
+      created_at: new Date().toISOString(),
+    });
+    localStorage.setItem("questguard_analyses", JSON.stringify(list));
+  }
+}
+
+export function getStoredAnalyses(): { id: string; trust_score: number; tier: string; type: string; created_at: string }[] {
+  if (typeof window !== "undefined") {
+    return JSON.parse(localStorage.getItem("questguard_analyses") || "[]");
+  }
+  return [];
 }
