@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Github, FileText, Award, ArrowRight, Sparkles } from 'lucide-react';
+import { Github, FileText, Award, ArrowRight, Sparkles, Linkedin } from 'lucide-react';
 
 export default function SubmitPage() {
   return (
@@ -22,7 +22,7 @@ export default function SubmitPage() {
         </div>
 
         {/* Signal Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* Combined */}
           <Link
             href="/submit/combined"
@@ -83,8 +83,28 @@ export default function SubmitPage() {
             </div>
           </Link>
 
-          {/* Certificate (Stretch) */}
-          <div className="group bg-white rounded-2xl shadow-md border border-gray-100 p-6 opacity-60 relative overflow-hidden">
+          {/* LinkedIn (Coming Soon) */}
+          <div className="group bg-white rounded-2xl shadow-md border border-gray-100 p-6 opacity-60 pointer-events-none relative overflow-hidden">
+            <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-sky-100 text-sky-700 text-[10px] font-bold uppercase tracking-wider">
+              Coming Soon
+            </div>
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-200 mb-5">
+              <Linkedin className="w-8 h-8 text-white" />
+            </div>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">LinkedIn Profile</h3>
+            <p className="text-sm text-gray-600 leading-relaxed mb-4">
+              Import your LinkedIn profile to verify employment history, endorsements, and connections.
+            </p>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-sky-500 bg-sky-50 px-3 py-1 rounded-full">
+                Planned
+              </span>
+              <ArrowRight className="w-5 h-5 text-gray-300" />
+            </div>
+          </div>
+
+          {/* Certificate (Coming Soon) */}
+          <div className="group bg-white rounded-2xl shadow-md border border-gray-100 p-6 opacity-60 pointer-events-none relative overflow-hidden">
             <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase tracking-wider">
               Coming Soon
             </div>
