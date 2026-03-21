@@ -16,7 +16,17 @@ export interface TrustScoreResponse {
       score: number;
       activity_score?: number;
       contribution_score?: number;
-      metrics: Record<string, unknown>;
+      metrics: {
+        total_repos?: number;
+        total_commits_last_year?: number;
+        total_stars?: number;
+        total_prs?: number;
+        languages?: string[];
+        account_age_days?: number;
+        avg_commits_per_week?: number;
+        has_readme_ratio?: number;
+        [key: string]: unknown;
+      };
       flags: string[];
       suggestions: Suggestion[];
     };
