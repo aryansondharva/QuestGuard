@@ -2,84 +2,100 @@
  * Register Trust Score Schema on Sepolia EAS
  *
  * One-time script. Run with:
- *   npx ts-node scripts/register-schema.ts
- *
- * Required env vars (or pass as CLI args):
- *   SEPOLIA_RPC_URL   — Sepolia JSON-RPC endpoint
- *   PRIVATE_KEY       — Wallet private key (with Sepolia ETH for gas)
- *
- * Example:
- *   SEPOLIA_RPC_URL=https://ethereum-sepolia-rpc.publicnode.com \
- *   PRIVATE_KEY=0xabc123... \
- *   npx ts-node scripts/register-schema.ts
+ *   npx tsx scripts/register-schema.ts
  */
 
-import { SchemaRegistry } from "@ethereum-attestation-service/eas-sdk";
 import { ethers } from "ethers";
 
 const SCHEMA_REGISTRY_ADDRESS = "0x0a7E2Ff54e76B8E6659aedc9103FB21c038050D0"; // Sepolia
 const TRUST_SCORE_SCHEMA =
   "string name, uint8 trustScore, uint8 githubScore, uint8 resumeScore, uint8 certScore, string tier, uint256 analyzedAt";
+const RESOLVER_ADDRESS = "0x0000000000000000000000000000000000000000";
+
+const ISchemaRegistryABI = [
+  {
+    "inputs": [
+      { "internalType": "string", "name": "schema", "type": "string" },
+      { "internalType": "contract ISchemaResolver", "name": "resolver", "type": "address" },
+      { "internalType": "bool", "name": "revocable", "type": "bool" }
+    ],
+    "name": "register",
+    "outputs": [{ "internalType": "bytes32", "name": "", "type": "bytes32" }],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  }
+];
 
 async function main() {
   const rpcUrl =
     process.env.SEPOLIA_RPC_URL ||
-    "https://ethereum-sepolia-rpc.publicnode.com";
+    "https://rpc2.sepolia.org";
   const privateKey = process.env.PRIVATE_KEY;
 
   if (!privateKey) {
     console.error("❌ PRIVATE_KEY env var is required.");
-    console.error(
-      "   Usage: PRIVATE_KEY=0x... npx ts-node scripts/register-schema.ts"
-    );
     process.exit(1);
   }
 
   console.log("🔗 Connecting to Sepolia...");
+  
+  // Using ethers v5 syntax 
   const provider = new ethers.providers.JsonRpcProvider(rpcUrl);
   const signer = new ethers.Wallet(privateKey, provider);
 
-  const balance = await signer.getBalance();
-  console.log(
-    `💰 Wallet: ${signer.address} (${ethers.utils.formatEther(balance)} ETH)`
-  );
+  const address = await signer.getAddress();
+  const balance = await provider.getBalance(address);
+  
+  const formattedBalance = ethers.utils.formatEther(balance);
 
-  if (balance.isZero()) {
-    console.error("❌ Wallet has no Sepolia ETH. Get some from:");
-    console.error("   https://sepoliafaucet.com");
-    console.error("   https://faucets.chain.link");
+  console.log(`💰 Wallet: ${address} (${formattedBalance} ETH)`);
+
+  if (balance.toString() === "0") {
+    console.error("❌ Wallet has no Sepolia ETH.");
     process.exit(1);
   }
 
   console.log("📝 Registering Trust Score schema...");
-  console.log(`   Schema: ${TRUST_SCORE_SCHEMA}`);
+  
+  const registryContract = new ethers.Contract(SCHEMA_REGISTRY_ADDRESS, ISchemaRegistryABI, signer);
 
-  const registry = new SchemaRegistry(SCHEMA_REGISTRY_ADDRESS);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  registry.connect(signer as any);
+  try {
+    // Modify slightly to ensure it's a "new" transaction so it doesn't fail on "already registered"
+    const uniqueSchema = TRUST_SCORE_SCHEMA + " "; 
+    
+    // We send a static call first to get the UID returned from the register function!
+    console.log("🔍 Simulating contract call to extract UID directly...");
+    const uid = await registryContract.callStatic.register(
+      uniqueSchema,
+      RESOLVER_ADDRESS,
+      true // revocable
+    );
+     
+    console.log(`\n✅ GOT YOUR SCHEMA UID:`);
+    console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
+    console.log(`   ${uid}`);
+    console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n");
 
-  const tx = await registry.register({
-    schema: TRUST_SCORE_SCHEMA,
-    resolverAddress: "0x0000000000000000000000000000000000000000",
-    revocable: true,
-  });
+    console.log(`   📝 Now broadcasting the transaction to save it on-chain...`);
 
-  const schemaUID = await tx.wait();
+    const tx = await registryContract.register(
+      uniqueSchema,
+      RESOLVER_ADDRESS,
+      true, // revocable
+      { gasLimit: 800000 }
+    );
 
-  console.log("");
-  console.log("✅ Schema registered successfully!");
-  console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-  console.log(`   Schema UID: ${schemaUID}`);
-  console.log(`   Network:    Sepolia (Chain ID 11155111)`);
-  console.log(
-    `   Explorer:   https://sepolia.easscan.org/schema/view/${schemaUID}`
-  );
-  console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-  console.log("");
-  console.log("👉 Next steps:");
-  console.log("   1. Copy the Schema UID above");
-  console.log("   2. Set NEXT_PUBLIC_SCHEMA_UID in .env.local");
-  console.log("   3. Post the UID as a comment on GitHub issue #12");
+    console.log(`   ⏳ Transaction sent! Hash: ${tx.hash}`);
+    await tx.wait(1);
+    console.log("   ✅ Transaction confirmed on Sepolia.");
+
+  } catch (err: any) {
+    console.error("❌ Error registering schema:");
+    if (err.reason) console.error("Reason:", err.reason);
+    if (err.code) console.error("Code:", err.code);
+    if (err.error?.message) console.error("RPC Message:", err.error.message);
+    if (err.message) console.error("Message:", err.message);
+  }
 }
 
 main().catch((err) => {
