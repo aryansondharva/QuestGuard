@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Github, FileText, Award, ArrowRight, Sparkles, Linkedin } from 'lucide-react';
+import { Github, FileText, Award, ArrowRight, Sparkles, Linkedin, Globe, Users, ShieldCheck } from 'lucide-react';
 import PersonaSelector, { PersonaType } from '@/components/PersonaSelector';
 import { useState } from 'react';
 
@@ -192,25 +192,66 @@ export default function SubmitPage() {
             </div>
           </Link>
 
-          {/* Certificate (Stretch) */}
-          <div className="group bg-white rounded-2xl shadow-md border border-gray-100 p-6 opacity-60 pointer-events-none relative overflow-hidden">
-            <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold uppercase tracking-wider">
+          {/* Coming Soon: World ID */}
+          <div className="group bg-white rounded-2xl shadow-md border border-gray-100 p-6 opacity-55 pointer-events-none relative overflow-hidden">
+            <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold uppercase tracking-wider">
               Coming Soon
             </div>
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center shadow-lg shadow-purple-200 mb-5">
-              <Award className="w-8 h-8 text-white" />
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-200 mb-5">
+              <Globe className="w-8 h-8 text-white" />
             </div>
-            <h3 className="text-lg font-bold text-gray-900 mb-2">Verify Certificate</h3>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">World ID Verification</h3>
             <p className="text-sm text-gray-600 leading-relaxed mb-4">
-              Upload a certificate image. We verify the institution and authenticity using OCR.
+              Prove you're a unique human with World ID. Sybil-resistance adds a verified identity boost to your Trust Score.
             </p>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-purple-500 bg-purple-50 px-3 py-1 rounded-full">
-                {selectedPersona ? `${weights.certificates} weight` : '20% weight'}
+              <span className="text-xs font-medium text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full">
+                +15 pts bonus
               </span>
               <ArrowRight className="w-5 h-5 text-gray-300" />
             </div>
           </div>
+
+          {/* Coming Soon: LinkedIn */}
+          <div className="group bg-white rounded-2xl shadow-md border border-gray-100 p-6 opacity-55 pointer-events-none relative overflow-hidden">
+            <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold uppercase tracking-wider">
+              Coming Soon
+            </div>
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-800 flex items-center justify-center shadow-lg shadow-blue-200 mb-5">
+              <Linkedin className="w-8 h-8 text-white" />
+            </div>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">LinkedIn Scraper</h3>
+            <p className="text-sm text-gray-600 leading-relaxed mb-4">
+              Paste your LinkedIn URL and we auto-extract your work history, connections, and endorsements for scoring.
+            </p>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-blue-500 bg-blue-50 px-3 py-1 rounded-full">
+                Auto-extract
+              </span>
+              <ArrowRight className="w-5 h-5 text-gray-300" />
+            </div>
+          </div>
+
+          {/* Coming Soon: Peer Vouch */}
+          <div className="group bg-white rounded-2xl shadow-md border border-gray-100 p-6 opacity-55 pointer-events-none relative overflow-hidden">
+            <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-orange-100 text-orange-700 text-[10px] font-bold uppercase tracking-wider">
+              Coming Soon
+            </div>
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-500 flex items-center justify-center shadow-lg shadow-orange-200 mb-5">
+              <Users className="w-8 h-8 text-white" />
+            </div>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">Peer Vouch NFT</h3>
+            <p className="text-sm text-gray-600 leading-relaxed mb-4">
+              Get vouched by verified peers. Each on-chain vouch from a trusted developer adds credibility points to your score.
+            </p>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-orange-500 bg-orange-50 px-3 py-1 rounded-full">
+                +8 pts per vouch
+              </span>
+              <ArrowRight className="w-5 h-5 text-gray-300" />
+            </div>
+          </div>
+
         </div>
 
         {/* Info Note */}

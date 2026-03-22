@@ -86,6 +86,10 @@ npm run dev
 
 ---
 
-## 🤝 Team DotSlash 9.0: Tech-Assassin
-*Solving trust, one attestation at a time.*
-🛡️ **[Try QuestGuard Now](https://questguard.io)**
+<div align="center">
+
+Made with ❤️ by **Tech Assassin**
+
+*DotSlash 9.0 · SVNIT · 2026*
+
+</div>
