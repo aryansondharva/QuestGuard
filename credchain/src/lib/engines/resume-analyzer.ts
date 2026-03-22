@@ -35,20 +35,25 @@ export interface ResumeAnalysisResult {
 
 // Common tech skills for matching
 const KNOWN_SKILLS = new Set([
-  "python", "javascript", "typescript", "java", "c++", "c#", "go", "rust", "ruby",
-  "react", "angular", "vue", "next.js", "node.js", "express", "django", "flask", "fastapi",
-  "sql", "postgresql", "mongodb", "redis", "mysql", "firebase", "supabase",
-  "aws", "gcp", "azure", "docker", "kubernetes", "terraform", "ci/cd",
+  "python", "javascript", "typescript", "java", "c++", "c#", "go", "rust", "ruby", "c",
+  "react", "angular", "vue", "next.js", "node.js", "express", "django", "flask", "fastapi", "svelte",
+  "sql", "postgresql", "mongodb", "redis", "mysql", "firebase", "supabase", "pinecone",
+  "aws", "gcp", "azure", "docker", "kubernetes", "terraform", "ci/cd", "github actions",
   "git", "linux", "rest", "graphql", "html", "css", "tailwind",
-  "machine learning", "deep learning", "nlp", "computer vision", "pytorch", "tensorflow",
-  "solidity", "web3", "blockchain", "ethereum", "smart contracts",
+  "machine learning", "deep learning", "nlp", "computer vision", "pytorch", "tensorflow", "scikit-learn",
+  "langchain", "rag", "vector databases", "llm", "rlhf",
+  "solidity", "web3", "blockchain", "ethereum", "smart contracts", "polygon", "ethers.js",
   "figma", "photoshop", "ui/ux", "product management", "agile", "scrum",
-  "data science", "data analysis", "pandas", "numpy", "tableau", "power bi",
+  "data science", "data analysis", "pandas", "numpy", "scipy", "matplotlib", "tableau", "power bi",
+  "n8n", "vercel", "render", "netlify", "heroku",
 ]);
 
 // Date-like patterns
 const YEAR_PATTERN = /\b(19|20)\d{2}\b/g;
-const DATE_RANGE_PATTERN = /((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,]*\d{4})\s*[-–—to]+\s*((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,]*\d{4}|present|current)/gi;
+// Match: "Aug 2025 – Present", "Jan 2023 - Dec 2024", "2025 - Present", "Aug 2025 Present"
+const DATE_RANGE_PATTERN = /((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,]*\d{4})\s*[-–—to\s]+\s*((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,]*\d{4}|present|current)/gi;
+// Also match year-only ranges: "2025 – Present", "2025 - 2026"
+const YEAR_RANGE_PATTERN = /\b(20\d{2})\s*[-–—to]+\s*(20\d{2}|present|current)\b/gi;
 
 // Job title patterns
 const TITLE_PATTERNS = [
@@ -120,10 +125,19 @@ function extractSkills(lowerText: string): string[] {
 function extractDateRanges(text: string): { start: string; end: string }[] {
   const ranges: { start: string; end: string }[] = [];
   let match: RegExpExecArray | null;
-  const regex = new RegExp(DATE_RANGE_PATTERN.source, DATE_RANGE_PATTERN.flags);
-  while ((match = regex.exec(text)) !== null) {
+
+  // Match "Aug 2025 – Present" style
+  const regex1 = new RegExp(DATE_RANGE_PATTERN.source, DATE_RANGE_PATTERN.flags);
+  while ((match = regex1.exec(text)) !== null) {
     ranges.push({ start: match[1].trim(), end: match[2].trim() });
   }
+
+  // Also match "2025 – Present" year-only ranges
+  const regex2 = new RegExp(YEAR_RANGE_PATTERN.source, YEAR_RANGE_PATTERN.flags);
+  while ((match = regex2.exec(text)) !== null) {
+    ranges.push({ start: match[1].trim(), end: match[2].trim() });
+  }
+
   return ranges;
 }
 
