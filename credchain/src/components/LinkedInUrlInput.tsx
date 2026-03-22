@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Linkedin, Search, Link, ExternalLink, AlertCircle, CheckCircle } from 'lucide-react';
-import { analyzeLinkedInFromUrl, isValidLinkedInUrl, extractLinkedInUsername } from '@/lib/linkedin-scraper';
+import { analyzeLinkedInFromUrl, isValidLinkedInUrl } from '@/lib/linkedin-scraper';
 
 interface LinkedInUrlInputProps {
   onProfileData: (data: any) => void;
@@ -26,105 +26,36 @@ export default function LinkedInUrlInput({ onProfileData, loading }: LinkedInUrl
     setSuccess(false);
 
     try {
-      // Check if it's a valid LinkedIn URL
       if (!isValidLinkedInUrl(url)) {
         setError('Please enter a valid LinkedIn URL (e.g., https://www.linkedin.com/in/username)');
         return;
       }
 
-      // Extract username
-      const username = extractLinkedInUsername(url);
-      if (!username) {
-        setError('Could not extract username from LinkedIn URL');
-        return;
+      // Fetch the scraped raw text from our new puppeteer API endpoint
+      const response = await fetch('/api/scrape/linkedin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: url.trim() })
+      });
+
+      const scrapeData = await response.json();
+
+      if (!response.ok || scrapeData.error) {
+        throw new Error(scrapeData.error || 'Failed to scrape LinkedIn profile.');
       }
 
-      // Simulate profile extraction (in real implementation, this would scrape the profile)
-      // For now, we'll create a mock profile based on the URL
-      const mockProfileData = createMockProfileData(username, url);
-      
-      // Analyze the profile
-      const analysis = await analyzeLinkedInFromUrl(mockProfileData);
+      // Analyze the raw dumped text from the website
+      const analysis = await analyzeLinkedInFromUrl(scrapeData.text);
       
       setSuccess(true);
       onProfileData(analysis);
       
-    } catch (err) {
-      setError('Failed to analyze LinkedIn profile. Please try again.');
+    } catch (err: any) {
+      setError(err.message || 'Failed to analyze LinkedIn profile. The profile may be private or blocked by login walls.');
       console.error('LinkedIn analysis error:', err);
     } finally {
       setIsValidating(false);
     }
-  };
-
-  const createMockProfileData = (username: string, url: string): string => {
-    // Create realistic mock LinkedIn profile data based on username
-    const mockProfiles: Record<string, string> = {
-      'developer': `Software Engineer at Tech Corp
-San Francisco, California
-500+ connections
-
-Passionate software engineer with 5+ years of experience building scalable web applications. Specialized in React, Node.js, and cloud technologies.
-
-Experience:
-Senior Software Engineer at Tech Corp (2020 - Present)
-Software Engineer at StartupXYZ (2018 - 2020)
-Junior Developer at WebAgency (2016 - 2018)
-
-Education:
-Bachelor of Science in Computer Science at State University
-
-Skills: JavaScript, React, Node.js, Python, AWS, Docker, MongoDB, PostgreSQL, Git, Agile, Scrum
-
-Recommendations: 15
-Skills: 25
-Endorsements: JavaScript (50+), React (40+), Node.js (35+)`,
-      
-      'manager': `Product Manager at Innovation Inc
-New York, New York
-1000+ connections
-
-Results-driven product manager with 8+ years of experience leading cross-functional teams and delivering innovative products that drive business growth.
-
-Experience:
-Senior Product Manager at Innovation Inc (2019 - Present)
-Product Manager at TechStartup (2016 - 2019)
-Associate Product Manager at Consulting Firm (2014 - 2016)
-
-Education:
-MBA at Business School
-Bachelor's in Economics at State University
-
-Skills: Product Management, Agile, Scrum, User Research, Data Analysis, Strategy, Leadership, Communication, SQL, Tableau
-
-Recommendations: 25
-Skills: 30
-Endorsements: Product Management (60+), Agile (50+), User Research (40+)`,
-      
-      'default': `${username}
-Professional Profile
-500+ connections
-
-Experienced professional with a strong background in technology and business. Passionate about innovation and continuous learning.
-
-Experience:
-Senior Role at Current Company (2020 - Present)
-Previous Role at Previous Company (2018 - 2020)
-Entry Level Role at First Company (2016 - 2018)
-
-Education:
-Bachelor's Degree at University
-
-Skills: Technology, Business, Leadership, Communication, Problem Solving
-
-Recommendations: 10
-Skills: 20
-Endorsements: Various skills with endorsements`
-    };
-
-    // Return mock data based on username or default
-    const key: string | undefined = Object.keys(mockProfiles).find(k => username.toLowerCase().includes(k));
-    return mockProfiles[key || 'default'];
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {

@@ -12,11 +12,13 @@
 
 import type { GitHubAnalysisResult, Suggestion } from "./github-analyzer";
 import type { ResumeAnalysisResult } from "./resume-analyzer";
+import type { WalletAnalysisResult } from "./wallet-analyzer";
 
 export interface TrustScoreInput {
   github?: GitHubAnalysisResult;
   resume?: ResumeAnalysisResult;
   certificate?: { score: number; suggestions: Suggestion[] };
+  wallet?: WalletAnalysisResult;
 }
 
 export type Tier = "Exceptional" | "Strong" | "Average" | "Weak";
@@ -45,6 +47,14 @@ export interface TrustScoreResult {
       score: number;
       suggestions: Suggestion[];
     };
+    wallet?: {
+      score: number;
+      activity_score: number;
+      wealth_score: number;
+      metrics: Record<string, unknown>;
+      flags: string[];
+      suggestions: Suggestion[];
+    };
   };
   signals_provided: string[];
   top_suggestions: Suggestion[];
@@ -67,6 +77,11 @@ export function computeTrustScore(input: TrustScoreInput): TrustScoreResult {
   if (input.certificate) {
     signals.push("certificate");
     scores.push({ weight: 20, score: input.certificate.score });
+  }
+
+  if (input.wallet && !("error" in input.wallet)) {
+    signals.push("wallet");
+    scores.push({ weight: 30, score: input.wallet.overall_score });
   }
 
   // Completeness bonus (0-10)
@@ -138,11 +153,23 @@ export function computeTrustScore(input: TrustScoreInput): TrustScoreResult {
     };
   }
 
+  if (input.wallet && !("error" in input.wallet)) {
+    breakdown.wallet = {
+      score: input.wallet.overall_score,
+      activity_score: input.wallet.activity_score,
+      wealth_score: input.wallet.wealth_score,
+      metrics: input.wallet.metrics as unknown as Record<string, unknown>,
+      flags: input.wallet.flags,
+      suggestions: input.wallet.suggestions,
+    };
+  }
+
   // Aggregate top suggestions from all signals, sorted by impact
   const allSuggestions: Suggestion[] = [];
   if (input.github && !("error" in input.github)) allSuggestions.push(...input.github.suggestions);
   if (input.resume) allSuggestions.push(...input.resume.suggestions);
   if (input.certificate) allSuggestions.push(...input.certificate.suggestions);
+  if (input.wallet && !("error" in input.wallet)) allSuggestions.push(...input.wallet.suggestions);
 
   const impactOrder = { high: 0, medium: 1, low: 2 };
   allSuggestions.sort((a, b) => impactOrder[a.impact] - impactOrder[b.impact]);
