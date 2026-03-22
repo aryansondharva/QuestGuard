@@ -249,3 +249,49 @@ export async function mintTrustScore(data: TrustScoreData): Promise<string> {
   }
 }
 
+/**
+ * Fetch and decode a Trust Score attestation from Sepolia EAS
+ */
+export async function getTrustScoreAttestation(uid: string): Promise<any | null> {
+  // If no wallet/RPC configured, we might be in demo mode
+  // But for verification, we usually want live data
+  try {
+    const { EAS, SchemaEncoder } = await import('@ethereum-attestation-service/eas-sdk');
+    const { ethers } = await import('ethers');
+    
+    // Use public Sepolia RPC for read-only verification
+    const provider = new ethers.providers.JsonRpcProvider('https://ethereum-sepolia.publicnode.com');
+
+    // EAS Sepolia Address
+    const EASContractAddress = '0xC2679fBD37d54388Ce493F1DB75320D236e1815e';
+    const eas = new EAS(EASContractAddress);
+    eas.connect(provider as any);
+
+    const attestation = await eas.getAttestation(uid);
+    if (!attestation || attestation.uid === '0x0000000000000000000000000000000000000000000000000000000000000000') {
+      return null;
+    }
+    
+    const schemaEncoder = new SchemaEncoder(
+      'string name,uint256 trustScore,uint256 githubScore,uint256 resumeScore,uint256 certScore,string tier'
+    );
+    const decoded = schemaEncoder.decodeData(attestation.data);
+
+    return {
+      uid: attestation.uid,
+      attester: attestation.attester,
+      recipient: attestation.recipient,
+      time: Number(attestation.time) * 1000, // to ms
+      name: String(decoded[0].value.value),
+      trust_score: Number(decoded[1].value.value),
+      github_score: Number(decoded[2].value.value),
+      resume_score: Number(decoded[3].value.value),
+      cert_score: Number(decoded[4].value.value),
+      tier: String(decoded[5].value.value),
+      revoked: !!attestation.revocationTime && Number(attestation.revocationTime) > 0,
+    };
+  } catch (error) {
+    console.error('Error fetching EAS attestation:', error);
+    return null;
+  }
+}

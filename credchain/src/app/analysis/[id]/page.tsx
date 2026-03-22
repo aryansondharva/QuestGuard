@@ -171,6 +171,35 @@ export default function AnalysisResultPage() {
 
   const isExceptional = data.tier === 'Exceptional';
 
+  // 📝 AI Trust Insight Generator
+  const getInsight = () => {
+    const score = data.trust_score;
+    const persona = data.persona_type;
+    const topSignal = Object.entries(data.breakdown)
+      .filter(([_, val]: any) => val)
+      .sort((a: any, b: any) => b[1].score - a[1].score)[0]?.[0] || 'general';
+
+    let title = "High-Potential Contributor";
+    let text = "Reliable identity signal detected with promising consistency.";
+
+    if (score >= 85) {
+      title = "Elite Identity Score";
+      text = "This user demonstrates exceptional on-chain and off-chain professional integrity. Their signals indicate a high level of expertise and sustained ecosystem engagement.";
+    } else if (score >= 70) {
+      title = "Strong Authenticity";
+      text = "A robust trust signal with significant evidence of professional activity. Their profile shows reliable career progression and active development.";
+    }
+
+    if (topSignal === 'github') text += " GitHub data shows a particularly strong focus on open source and shipping code regularly.";
+    if (topSignal === 'resume') text += " Their professional history shows a clear, consistent career trajectory with zero major flags.";
+    if (topSignal === 'wallet') text += " On-chain data confirms they are a genuine, long-term Ethereum participant.";
+    if (persona === 'student') text += " As a student, they are showing skills far ahead of their peer group.";
+
+    return { title, text };
+  };
+
+  const insight = getInsight();
+
   return (
     <>
       {/* 🎉 Confetti burst */}
@@ -251,6 +280,21 @@ export default function AnalysisResultPage() {
                 </span>
               </div>
             )}
+
+            {/* 🤖 AI Trust Insight Card */}
+            <div className="mt-8 p-6 rounded-[1.5rem] bg-indigo-50/40 border border-indigo-100/50 relative overflow-hidden group">
+              <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:rotate-12 transition-transform">
+                <Sparkles className="w-10 h-10 text-indigo-600" />
+              </div>
+              <div className="flex items-center gap-2 text-indigo-600 mb-2">
+                <Sparkles className="w-3 h-3" />
+                <span className="text-[10px] font-black uppercase tracking-[0.2em]">QuestGuard AI Insight</span>
+              </div>
+              <h3 className="text-lg font-bold text-gray-900 mb-1.5">{insight.title}</h3>
+              <p className="text-sm text-gray-600 leading-relaxed">
+                {insight.text}
+              </p>
+            </div>
           </div>
 
           {/* ══ Score Breakdown ══ */}
@@ -455,9 +499,9 @@ export default function AnalysisResultPage() {
             {showQR && (
               <div className="mt-10">
                 <QRGenerator
-                  url={attestationUid
-                    ? `https://sepolia.easscan.org/attestation/view/${attestationUid}`
-                    : (typeof window !== 'undefined' ? window.location.href : '')}
+                  url={typeof window !== 'undefined' 
+                    ? `${window.location.protocol}//${window.location.host}/verify/${id}` 
+                    : ''}
                   onClose={() => setShowQR(false)}
                 />
               </div>

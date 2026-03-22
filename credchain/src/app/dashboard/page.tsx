@@ -146,11 +146,9 @@ export default function DashboardPage() {
                 {showQR && (
                   <div className="mt-6 w-full">
                     <QRGenerator
-                      uid={JSON.stringify({
-                        trustScore: latestAnalysis.trust_score,
-                        tier: latestAnalysis.tier,
-                        issuedAt: Math.floor(Date.now() / 1000)
-                      })}
+                      url={typeof window !== 'undefined' 
+                        ? `${window.location.protocol}//${window.location.host}/verify/${latestAnalysis.analysis_id}` 
+                        : ''}
                       onClose={() => setShowQR(false)}
                     />
                   </div>
