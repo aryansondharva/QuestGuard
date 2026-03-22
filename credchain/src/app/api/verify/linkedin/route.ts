@@ -43,10 +43,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Apply persona-based scoring if persona is available
-    let trustResult;
+    let trustResult: any;
     if (persona) {
       const personaConfig = getPersonaConfig(persona);
-      const baseTrustResult = computeTrustScore({ linkedin: result });
+      const baseTrustResult = computeTrustScore({ resume: result as any });
       
       // Adjust scores based on persona
       const personaScoreResult = calculatePersonaScore(
@@ -59,16 +59,26 @@ export async function POST(request: NextRequest) {
         }
       );
 
+      let newTier = "Weak";
+      if (personaScoreResult.score >= 85) newTier = "Exceptional";
+      else if (personaScoreResult.score >= 70) newTier = "Strong";
+      else if (personaScoreResult.score >= 50) newTier = "Average";
+
       trustResult = {
         ...baseTrustResult,
         trust_score: personaScoreResult.score,
+        tier: newTier,
         persona_insights: personaScoreResult.insights,
         persona_breakdown: personaScoreResult.breakdown,
         persona_type: persona,
         persona_recommendations: personaScoreResult.recommendations
       };
+
+      if (trustResult.breakdown?.resume) {
+        trustResult.breakdown.resume.score = personaScoreResult.score;
+      }
     } else {
-      trustResult = computeTrustScore({ linkedin: result });
+      trustResult = computeTrustScore({ resume: result as any });
     }
 
     return NextResponse.json({

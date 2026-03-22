@@ -90,7 +90,9 @@ export default function GitHubSubmitPage() {
                 onPersonaSelect={setSelectedPersona}
               />
 
-              {/* GitHub Username Input */}
+              {selectedPersona && (
+                <div className="space-y-6 animate-in fade-in slide-in-from-top-4 duration-500">
+                  {/* GitHub Username Input */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   GitHub Username
@@ -127,15 +129,18 @@ export default function GitHubSubmitPage() {
                   ))}
                 </div>
               </div>
-            </div>
 
-            <button
-              type="submit"
-              className="w-full mt-6 flex items-center justify-center gap-2 px-6 py-4 rounded-xl text-base font-semibold text-white bg-gradient-to-r from-gray-800 to-gray-900 hover:from-gray-900 hover:to-black shadow-lg shadow-gray-300 transition-all duration-300 hover:-translate-y-0.5"
-            >
-              <Search className="w-5 h-5" />
-              Analyze Profile
-            </button>
+              <button
+                type="submit"
+                disabled={!selectedPersona || !username.trim()}
+                className="w-full mt-6 flex items-center justify-center gap-2 px-6 py-4 rounded-xl text-base font-semibold text-white bg-gradient-to-r from-gray-800 to-gray-900 hover:from-gray-900 hover:to-black shadow-lg shadow-gray-300 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 hover:-translate-y-0.5"
+              >
+                <Search className="w-5 h-5" />
+                Analyze Profile
+              </button>
+            </div>
+            )}
+            </div>
           </form>
         ) : (
           /* Loading State */

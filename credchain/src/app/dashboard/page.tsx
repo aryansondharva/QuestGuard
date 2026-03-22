@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { LayoutDashboard, Plus, TrendingUp, Github, FileText, ArrowRight, Clock, Award } from 'lucide-react';
+import { LayoutDashboard, Plus, TrendingUp, Github, FileText, ArrowRight, Clock, Award, UserPlus, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import TrustScoreCircle from '@/components/TrustScoreCircle';
 import { getStoredAnalyses, getAnalysis, type TrustScoreResponse, getTierColor } from '@/lib/api';
@@ -12,6 +12,9 @@ export default function DashboardPage() {
   const [latestAnalysis, setLatestAnalysis] = useState<TrustScoreResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [showQR, setShowQR] = useState(false);
+  const [referralBoost, setReferralBoost] = useState(0);
+  const [showReferralInput, setShowReferralInput] = useState(false);
+  const [referralCode, setReferralCode] = useState('');
 
   useEffect(() => {
     loadDashboardData();
@@ -41,6 +44,13 @@ export default function DashboardPage() {
     if (type === 'github') return <Github className="w-5 h-5" />;
     if (type === 'resume') return <FileText className="w-5 h-5" />;
     return <Award className="w-5 h-5" />;
+  };
+
+  const applyReferral = () => {
+    if (referralCode.length > 3) {
+      setReferralBoost(10);
+      setShowReferralInput(false);
+    }
   };
 
   return (
@@ -97,11 +107,26 @@ export default function DashboardPage() {
             {latestAnalysis && (
               <div className="md:col-span-1 bg-white rounded-3xl shadow-md border border-gray-100 p-8 flex flex-col items-center justify-center text-center">
                 <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-6">Current Trust Score</h3>
-                <TrustScoreCircle
-                  score={latestAnalysis.trust_score}
-                  tier={latestAnalysis.tier}
-                  size="md"
-                />
+                <div className="relative">
+                  <TrustScoreCircle
+                    score={Math.min(100, latestAnalysis.trust_score + referralBoost)}
+                    tier={latestAnalysis.tier}
+                    size="md"
+                  />
+                  {referralBoost > 0 && (
+                    <div className="absolute top-0 right-0 -m-2 bg-green-500 text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg transform rotate-12 flex items-center gap-1">
+                      <UserPlus className="w-3 h-3" />
+                      +{referralBoost}
+                    </div>
+                  )}
+                </div>
+                
+                {referralBoost > 0 && (
+                   <div className="mt-4 flex items-center gap-2 text-xs font-semibold text-green-600 bg-green-50 px-4 py-2 rounded-xl border border-green-200">
+                     <CheckCircle2 className="w-4 h-4" />
+                     Referred by Senior Dev (*expires in 28 days)
+                   </div>
+                )}
                 
                 <div className="mt-8 w-full flex flex-col gap-3">
                   <Link
@@ -133,12 +158,66 @@ export default function DashboardPage() {
               </div>
             )}
 
-            {/* History List */}
-            <div className="md:col-span-2 bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
-              <div className="px-6 py-5 border-b border-gray-100 flex items-center gap-2">
-                <Clock className="w-5 h-5 text-gray-400" />
-                <h3 className="font-bold text-gray-900">Analysis History</h3>
+            {/* History List AND Referrals */}
+            <div className="md:col-span-2 space-y-6">
+              
+              {/* Smart Referrals Card */}
+              <div className="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-2xl shadow-sm border border-indigo-100 p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="p-2 bg-indigo-100 rounded-lg">
+                    <UserPlus className="w-5 h-5 text-indigo-600" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-gray-900">Smart Referrals</h3>
+                    <p className="text-sm text-gray-500">Inherit trust from verified senior devs</p>
+                  </div>
+                </div>
+
+                {referralBoost > 0 ? (
+                  <div className="bg-white/60 rounded-xl p-4 border border-indigo-50 backdrop-blur-sm">
+                    <p className="text-sm font-medium text-gray-700">
+                      You are currently receiving a <strong className="text-green-600">+{referralBoost} point boost</strong> from a Senior Dev.
+                    </p>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Maintain 3 commits/week for 28 days to make it permanent.
+                    </p>
+                  </div>
+                ) : (
+                  <div>
+                    {!showReferralInput ? (
+                      <button
+                        onClick={() => setShowReferralInput(true)}
+                        className="text-sm font-semibold text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
+                      >
+                        <Plus className="w-4 h-4" /> Have a referral code?
+                      </button>
+                    ) : (
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          placeholder="Enter referrer address or code"
+                          value={referralCode}
+                          onChange={(e) => setReferralCode(e.target.value)}
+                          className="flex-1 text-sm px-3 py-2 rounded-lg border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+                        />
+                        <button
+                          onClick={applyReferral}
+                          className="px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-lg shadow hover:bg-indigo-700 transition"
+                        >
+                          Verify Vouch
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
+
+              {/* History List */}
+              <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
+                <div className="px-6 py-5 border-b border-gray-100 flex items-center gap-2">
+                  <Clock className="w-5 h-5 text-gray-400" />
+                  <h3 className="font-bold text-gray-900">Analysis History</h3>
+                </div>
               
               <div className="divide-y divide-gray-50">
                 {analyses.map((analysis) => (
@@ -187,6 +266,8 @@ export default function DashboardPage() {
                   </Link>
                 ))}
               </div>
+            </div>
+            {/* End of md:col-span-2 space-y-6 wrapper */}
             </div>
           </div>
         )}

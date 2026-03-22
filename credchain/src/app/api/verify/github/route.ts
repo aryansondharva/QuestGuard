@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Apply persona-based scoring
-    let trustResult;
+    let trustResult: any;
     if (persona) {
       const personaConfig = getPersonaConfig(persona);
       const baseTrustResult = computeTrustScore({ github: result });
@@ -57,14 +57,24 @@ export async function POST(request: NextRequest) {
         }
       );
 
+      let newTier = "Weak";
+      if (personaScoreResult.score >= 85) newTier = "Exceptional";
+      else if (personaScoreResult.score >= 70) newTier = "Strong";
+      else if (personaScoreResult.score >= 50) newTier = "Average";
+
       trustResult = {
         ...baseTrustResult,
         trust_score: personaScoreResult.score,
+        tier: newTier,
         persona_insights: personaScoreResult.insights,
         persona_breakdown: personaScoreResult.breakdown,
         persona_type: persona,
         persona_recommendations: personaScoreResult.recommendations
       };
+      
+      if (trustResult.breakdown?.github) {
+        trustResult.breakdown.github.score = personaScoreResult.score;
+      }
     } else {
       trustResult = computeTrustScore({ github: result });
     }
