@@ -5,13 +5,13 @@ import { Copy, Check, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 
 interface QRGeneratorProps {
-  uid: string;
+  url: string;
   onClose?: () => void;
 }
 
-export default function QRGenerator({ uid, onClose }: QRGeneratorProps) {
+export default function QRGenerator({ url, onClose }: QRGeneratorProps) {
   const [copied, setCopied] = useState(false);
-  const verifyUrl = `${process.env.NEXT_PUBLIC_APP_URL || window.location.origin}/verify/${uid}`;
+  const verifyUrl = url;
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(verifyUrl);

@@ -335,7 +335,7 @@ function generateSuggestions(
   if (!hasQuantifiable) {
     suggestions.push({
       area: "Quantify Your Impact",
-      tip: "Add metrics to each role: 'Reduced load time by 40%' or 'Managed team of 8' is far stronger than 'Improved performance'.",
+      tip: "Add real numbers to every role you've held. 'Reduced API response time by 40%' or 'Grew product to 10k users' carries 5× more weight than vague claims. In 2026, AI screening tools specifically look for measurable outcomes — without them, your resume scores low automatically.",
       impact: "high",
       score_boost: "+12 points",
     });
@@ -343,8 +343,8 @@ function generateSuggestions(
 
   if (dateRanges.length === 0) {
     suggestions.push({
-      area: "Add Timeline",
-      tip: "Include dates for each position (e.g., 'Jan 2023 – Present'). A clear timeline builds trust and helps verify career progression.",
+      area: "Add Timeline to Each Role",
+      tip: "Include clear date ranges for every position: 'Jan 2024 – Mar 2026'. Without dates, verification engines flag your profile as unverifiable. A clear, unbroken timeline is the single fastest way to build recruiter trust.",
       impact: "high",
       score_boost: "+10 points",
     });
@@ -352,8 +352,8 @@ function generateSuggestions(
 
   if (skills.length < 5) {
     suggestions.push({
-      area: "Skills Section",
-      tip: "List your technical skills explicitly. Include languages, frameworks, tools, and platforms you've worked with.",
+      area: "Explicit Skills Section",
+      tip: "Add a dedicated 'Technical Skills' section listing languages, frameworks, tools, and platforms. In 2026, both ATS systems and AI screeners scan for specific keyword matches — if your skills aren't clearly listed, you don't get matched even if you have them.",
       impact: "high",
       score_boost: "+8 points",
     });
@@ -361,8 +361,8 @@ function generateSuggestions(
 
   if (!educationMentioned) {
     suggestions.push({
-      area: "Education Details",
-      tip: "Add your educational background — degree, institution, and year. Even informal certifications add credibility.",
+      area: "Education & Certifications",
+      tip: "Add your degree, institution, and graduation year. If you don't have a traditional degree, list relevant certifications (AWS, Google Cloud, Coursera specializations). In 2026, what you've built matters most — but credentials still act as trust anchors for hiring managers.",
       impact: "medium",
       score_boost: "+5 points",
     });
@@ -371,8 +371,8 @@ function generateSuggestions(
   const totalChars = lines.join("").length;
   if (totalChars < 500) {
     suggestions.push({
-      area: "Add More Detail",
-      tip: "Your resume is quite brief. Expand on your responsibilities and achievements for each role.",
+      area: "Resume Depth",
+      tip: "Your profile is too brief for a strong analysis. Aim for at least 400-600 words covering roles, responsibilities, achievements, and skills. Thin resumes are statistically rejected 3× faster by automated screening tools.",
       impact: "medium",
       score_boost: "+6 points",
     });
@@ -381,7 +381,7 @@ function generateSuggestions(
   if (titles.length < 2) {
     suggestions.push({
       area: "Role Clarity",
-      tip: "Clearly state your job title for each position. Titles help employers quickly understand your experience level.",
+      tip: "State your exact job title for every position (e.g. 'Senior Frontend Engineer' not just 'Engineer'). Recruiters in 2026 search by title — an ambiguous title means you won't appear in searches for roles you're qualified for.",
       impact: "medium",
       score_boost: "+4 points",
     });
@@ -390,7 +390,7 @@ function generateSuggestions(
   if (consistencyScore < 50) {
     suggestions.push({
       area: "Timeline Consistency",
-      tip: "Address any gaps in your career timeline. Mention freelancing, courses, open source work, or personal projects during those periods.",
+      tip: "Your career timeline has gaps or inconsistencies. Fill them proactively: mention freelance work, open source contributions, courses, or personal projects. Unexplained gaps of 6+ months consistently trigger flags in automated screening in 2026.",
       impact: "high",
       score_boost: "+10 points",
     });
