@@ -2,10 +2,12 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Linkedin, Loader2, ArrowLeft, Search, Clock, Target, AlertTriangle, Users, TrendingUp, Award } from 'lucide-react';
-import { analyzeResume, storeAnalysis } from '@/lib/api';
+import { Linkedin, Loader2, ArrowLeft, Search, Clock, Target, AlertTriangle, Users, TrendingUp, Award, FileText, ExternalLink } from 'lucide-react';
+import { analyzeLinkedIn, storeAnalysis } from '@/lib/api';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
+import PersonaSelector, { PersonaType } from '@/components/PersonaSelector';
+import LinkedInUrlInput from '@/components/LinkedInUrlInput';
 
 const loadingMessages = [
   'Parsing LinkedIn profile...',
@@ -20,12 +22,59 @@ export default function LinkedInSubmitPage() {
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
+  const [selectedPersona, setSelectedPersona] = useState<PersonaType | null>(null);
+  const [inputMode, setInputMode] = useState<'url' | 'text'>('url');
+  const [profileData, setProfileData] = useState<any>(null);
   const router = useRouter();
+
+  const handleProfileData = (data: any) => {
+    setProfileData(data);
+    // Auto-fill the text area with extracted profile data
+    const profileText = generateProfileText(data.profile);
+    setText(profileText);
+    toast.success('LinkedIn profile extracted successfully!');
+  };
+
+  const generateProfileText = (profile: any): string => {
+    const lines: string[] = [];
+    
+    lines.push(profile.name);
+    if (profile.headline) lines.push(profile.headline);
+    if (profile.location) lines.push(`Location: ${profile.location}`);
+    
+    lines.push('');
+    lines.push('About:');
+    lines.push(profile.summary || '');
+    
+    lines.push('');
+    lines.push('Experience:');
+    profile.experience.forEach((exp: any) => {
+      lines.push(`${exp.title} at ${exp.company}`);
+      lines.push(`${exp.duration}`);
+      if (exp.description) lines.push(exp.description);
+      lines.push('');
+    });
+    
+    if (profile.education.length > 0) {
+      lines.push('Education:');
+      profile.education.forEach((edu: any) => {
+        lines.push(`${edu.degree} at ${edu.school}`);
+        lines.push(edu.duration);
+        lines.push('');
+      });
+    }
+    
+    lines.push(`Skills: ${profile.skills.join(', ')}`);
+    lines.push(`Connections: ${profile.connections}`);
+    lines.push(`Recommendations: ${profile.recommendations}`);
+    
+    return lines.join('\n');
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!text.trim()) {
-      toast.error('Please paste your LinkedIn profile text');
+      toast.error('Please provide LinkedIn profile text or URL');
       return;
     }
     if (text.trim().split(/\s+/).length < 20) {
@@ -41,7 +90,7 @@ export default function LinkedInSubmitPage() {
     }, 400);
 
     try {
-      const result = await analyzeResume(text.trim());
+      const result = await analyzeLinkedIn(text.trim(), selectedPersona || undefined);
       storeAnalysis(result);
       clearInterval(interval);
       toast.success('LinkedIn analysis complete!');
@@ -79,85 +128,105 @@ export default function LinkedInSubmitPage() {
             Analyze Your LinkedIn Profile
           </h1>
           <p className="text-gray-600">
-            Paste your LinkedIn profile text for professional verification analysis
+            Enter your LinkedIn URL or paste profile text for professional verification analysis
           </p>
         </div>
 
-        {/* Instructions */}
-        <div className="bg-cyan-50 rounded-2xl p-6 mb-6 border border-cyan-100">
-          <h3 className="text-sm font-semibold text-gray-900 mb-3">How to get your LinkedIn text:</h3>
-          <ol className="space-y-2 text-sm text-gray-700">
-            <li className="flex items-start gap-2">
-              <span className="w-5 h-5 rounded-full bg-cyan-600 text-white text-xs flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
-              <span>Go to your LinkedIn profile and click "More" → "Copy profile URL"</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="w-5 h-5 rounded-full bg-cyan-600 text-white text-xs flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
-              <span>Open the URL in a new tab and select all text (Ctrl+A or Cmd+A)</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="w-5 h-5 rounded-full bg-cyan-600 text-white text-xs flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
-              <span>Copy and paste the text below for analysis</span>
-            </li>
-          </ol>
+        {/* Persona Selection */}
+        <div className="mb-8">
+          <PersonaSelector
+            selectedPersona={selectedPersona}
+            onPersonaSelect={setSelectedPersona}
+          />
+        </div>
+
+        {/* Input Mode Toggle */}
+        <div className="mb-6">
+          <div className="flex justify-center">
+            <div className="inline-flex rounded-xl bg-gray-100 p-1">
+              <button
+                onClick={() => setInputMode('url')}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                  inputMode === 'url'
+                    ? 'bg-white text-cyan-600 shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                <ExternalLink className="w-4 h-4 inline mr-2" />
+                LinkedIn URL
+              </button>
+              <button
+                onClick={() => setInputMode('text')}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                  inputMode === 'text'
+                    ? 'bg-white text-cyan-600 shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                <FileText className="w-4 h-4 inline mr-2" />
+                Paste Text
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Form */}
         {!loading ? (
           <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-md border border-gray-100 p-6 sm:p-8">
-            <div className="space-y-5">
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="block text-sm font-medium text-gray-700">
+            <div className="space-y-6">
+              {/* URL Input Mode */}
+              {inputMode === 'url' && (
+                <LinkedInUrlInput
+                  onProfileData={handleProfileData}
+                  loading={loading}
+                />
+              )}
+
+              {/* Text Input Mode */}
+              {inputMode === 'text' && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
                     LinkedIn Profile Text
                   </label>
-                  <span className={`text-xs font-medium ${wordCount < 20 ? 'text-amber-500' : 'text-emerald-500'}`}>
-                    {wordCount} words
-                  </span>
+                  <textarea
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    placeholder="Paste your LinkedIn profile text here..."
+                    className="w-full px-4 py-3.5 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all duration-200 text-base resize-none"
+                    rows={8}
+                  />
+                  <div className="mt-2 text-xs text-gray-500">
+                    {text.trim().split(/\s+/).length} words • {text.length} characters
+                  </div>
                 </div>
-                <textarea
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  placeholder="Paste your complete LinkedIn profile text here...
+              )}
 
-Example:
-John Doe
-Software Engineer at Tech Company | Full-Stack Development | Cloud Computing
+              {/* Profile Data Preview */}
+              {profileData && inputMode === 'url' && (
+                <div className="bg-cyan-50 rounded-xl p-4 border border-cyan-200">
+                  <h4 className="font-medium text-cyan-900 mb-2">Profile Extracted:</h4>
+                  <div className="text-sm text-cyan-800 space-y-1">
+                    <p><strong>Name:</strong> {profileData.profile.name}</p>
+                    <p><strong>Connections:</strong> {profileData.profile.connections.toLocaleString()}</p>
+                    <p><strong>Recommendations:</strong> {profileData.profile.recommendations}</p>
+                    <p><strong>Trust Score:</strong> {profileData.trustScore}/100</p>
+                    <p><strong>Network Strength:</strong> {profileData.analysis.networkStrength}</p>
+                  </div>
+                </div>
+              )}
 
-About:
-Experienced software engineer with 8+ years in developing scalable web applications. Passionate about clean code and innovative solutions.
-
-Experience:
-Senior Software Engineer
-Tech Company • Full-time
-Jan 2020 - Present · 4 yrs
-San Francisco Bay Area
-
-• Led development of microservices architecture serving 1M+ users
-• Mentored team of 5 junior developers
-• Reduced system latency by 40% through optimization
-
-Skills:
-JavaScript, Python, React, Node.js, AWS, Docker, Kubernetes..."
-                  className="w-full px-4 py-3.5 rounded-xl border border-gray-200 text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all duration-200 text-sm h-80 resize-none"
-                  autoFocus
-                />
-              </div>
-
-              {/* What we analyze for LinkedIn */}
+              {/* What we analyze */}
               <div className="bg-cyan-50 rounded-xl p-4 space-y-3">
-                <h4 className="text-sm font-semibold text-gray-700">What we detect in LinkedIn:</h4>
+                <h4 className="text-sm font-semibold text-gray-700">What we analyze:</h4>
                 <div className="grid grid-cols-2 gap-2">
                   {[
-                    { icon: Users, label: 'Employment Verification' },
-                    { icon: Clock, label: 'Timeline Consistency' },
-                    { icon: Award, label: 'Skills & Endorsements' },
-                    { icon: TrendingUp, label: 'Career Progression' },
-                    { icon: Target, label: 'Experience Alignment' },
-                    { icon: AlertTriangle, label: 'Profile Red Flags' },
+                    { icon: Users, label: 'Network Connections' },
+                    { icon: Target, label: 'Professional Experience' },
+                    { icon: TrendingUp, label: 'Skills & Endorsements' },
+                    { icon: Award, label: 'Recommendations' },
                   ].map((item) => (
                     <div key={item.label} className="flex items-center gap-2 text-xs text-gray-600">
-                      <item.icon className="w-3.5 h-3.5 text-cyan-500" />
+                      <item.icon className="w-3.5 h-3.5 text-cyan-400" />
                       {item.label}
                     </div>
                   ))}
@@ -167,24 +236,24 @@ JavaScript, Python, React, Node.js, AWS, Docker, Kubernetes..."
 
             <button
               type="submit"
-              disabled={wordCount < 20}
-              className="w-full mt-6 flex items-center justify-center gap-2 px-6 py-4 rounded-xl text-base font-semibold text-white bg-gradient-to-r from-cyan-600 to-blue-700 hover:from-cyan-700 hover:to-blue-800 shadow-lg shadow-cyan-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 hover:-translate-y-0.5"
+              className="w-full mt-6 flex items-center justify-center gap-2 px-6 py-4 rounded-xl text-base font-semibold text-white bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 shadow-lg shadow-cyan-200 transition-all duration-300 hover:-translate-y-0.5"
             >
               <Search className="w-5 h-5" />
-              Analyze LinkedIn Profile
+              Analyze Profile
             </button>
           </form>
         ) : (
           /* Loading State */
           <div className="bg-white rounded-2xl shadow-md border border-gray-100 p-8 text-center">
-            <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-cyan-600 flex items-center justify-center">
+            <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-cyan-500 flex items-center justify-center">
               <Loader2 className="w-10 h-10 text-white animate-spin" />
             </div>
             <h2 className="text-lg font-bold text-gray-900 mb-2">Analyzing LinkedIn Profile</h2>
-            <p className="text-sm text-cyan-600 font-medium animate-pulse">
+            <p className="text-sm text-cyan-500 font-medium animate-pulse">
               {loadingMessages[loadingStep]}
             </p>
 
+            {/* Progress Indicators */}
             <div className="mt-8 space-y-3">
               {loadingMessages.map((msg, i) => (
                 <div

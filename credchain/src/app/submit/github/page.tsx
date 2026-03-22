@@ -6,6 +6,7 @@ import { Github, Loader2, ArrowLeft, Search, GitBranch, Star, GitPullRequest } f
 import { analyzeGithub, storeAnalysis } from '@/lib/api';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
+import PersonaSelector, { PersonaType } from '@/components/PersonaSelector';
 
 const loadingMessages = [
   'Fetching repository data...',
@@ -20,6 +21,7 @@ export default function GitHubSubmitPage() {
   const [username, setUsername] = useState('');
   const [loading, setLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
+  const [selectedPersona, setSelectedPersona] = useState<PersonaType | null>(null);
   const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -38,10 +40,10 @@ export default function GitHubSubmitPage() {
     }, 500);
 
     try {
-      const result = await analyzeGithub(username.trim());
+      const result = await analyzeGithub(username.trim(), selectedPersona || undefined);
       storeAnalysis(result);
       clearInterval(interval);
-      toast.success('Analysis complete!');
+      toast.success('GitHub analysis complete!');
       router.push(`/analysis/${result.analysis_id}`);
     } catch (err) {
       console.error('Analysis error:', err);
@@ -81,7 +83,14 @@ export default function GitHubSubmitPage() {
         {/* Form */}
         {!loading ? (
           <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-md border border-gray-100 p-6 sm:p-8">
-            <div className="space-y-5">
+            <div className="space-y-6">
+              {/* Persona Selection */}
+              <PersonaSelector
+                selectedPersona={selectedPersona}
+                onPersonaSelect={setSelectedPersona}
+              />
+
+              {/* GitHub Username Input */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   GitHub Username

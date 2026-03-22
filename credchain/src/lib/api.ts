@@ -46,6 +46,10 @@ export interface TrustScoreResponse {
   };
   signals_provided?: string[];
   top_suggestions: Suggestion[];
+  persona_insights?: string[];
+  persona_breakdown?: Record<string, number>;
+  persona_type?: 'student' | 'industry' | 'mentor';
+  persona_recommendations?: string[];
 }
 
 export interface Suggestion {
@@ -96,11 +100,11 @@ export function getTierDescription(tier: string): string {
 
 // ─── API Functions (call real Next.js API routes) ──────────────────
 
-export async function analyzeGithub(username: string): Promise<TrustScoreResponse> {
+export async function analyzeGithub(username: string, persona?: 'student' | 'industry' | 'mentor'): Promise<TrustScoreResponse> {
   const res = await fetch("/api/verify/github", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username }),
+    body: JSON.stringify({ username, persona }),
   });
 
   if (!res.ok) {
@@ -111,16 +115,31 @@ export async function analyzeGithub(username: string): Promise<TrustScoreRespons
   return res.json();
 }
 
-export async function analyzeResume(text: string): Promise<TrustScoreResponse> {
+export async function analyzeResume(text: string, persona?: 'student' | 'industry' | 'mentor'): Promise<TrustScoreResponse> {
   const res = await fetch("/api/verify/resume", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify({ text, persona }),
   });
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: "Request failed" }));
     throw new Error(err.error || `Resume analysis failed (${res.status})`);
+  }
+
+  return res.json();
+}
+
+export async function analyzeLinkedIn(text: string, persona?: 'student' | 'industry' | 'mentor'): Promise<TrustScoreResponse> {
+  const res = await fetch("/api/verify/linkedin", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, persona }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(err.error || `LinkedIn analysis failed (${res.status})`);
   }
 
   return res.json();

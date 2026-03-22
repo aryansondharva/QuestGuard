@@ -6,6 +6,7 @@ import { FileText, Loader2, ArrowLeft, Search, Clock, Target, AlertTriangle, Upl
 import { analyzeResume, storeAnalysis } from '@/lib/api';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
+import PersonaSelector, { PersonaType } from '@/components/PersonaSelector';
 
 const loadingMessages = [
   'Parsing resume content...',
@@ -24,6 +25,7 @@ export default function ResumeSubmitPage() {
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [extracting, setExtracting] = useState(false);
   const [extractedImages, setExtractedImages] = useState<string[]>([]);
+  const [selectedPersona, setSelectedPersona] = useState<PersonaType | null>(null);
   const router = useRouter();
 
   const handlePdfUpload = useCallback(async (file: File) => {
@@ -98,10 +100,10 @@ export default function ResumeSubmitPage() {
     }, 400);
 
     try {
-      const result = await analyzeResume(text.trim());
+      const result = await analyzeResume(text.trim(), selectedPersona || undefined);
       storeAnalysis(result);
       clearInterval(interval);
-      toast.success('Analysis complete!');
+      toast.success('Resume analysis complete!');
       router.push(`/analysis/${result.analysis_id}`);
     } catch (err) {
       console.error('Analysis error:', err);
@@ -169,7 +171,39 @@ export default function ResumeSubmitPage() {
         {/* Form */}
         {!loading ? (
           <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-md border border-gray-100 p-6 sm:p-8">
-            <div className="space-y-5">
+            <div className="space-y-6">
+              {/* Persona Selection */}
+              <PersonaSelector
+                selectedPersona={selectedPersona}
+                onPersonaSelect={setSelectedPersona}
+              />
+
+              {/* Mode Toggle */}
+              <div className="flex justify-center">
+                <div className="inline-flex rounded-xl bg-gray-100 p-1">
+                  <button
+                    onClick={() => setUploadMode('text')}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                      uploadMode === 'text'
+                        ? 'bg-white text-blue-600 shadow-sm'
+                        : 'text-gray-600 hover:text-gray-900'
+                    }`}
+                  >
+                    Paste Text
+                  </button>
+                  <button
+                    onClick={() => setUploadMode('pdf')}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                      uploadMode === 'pdf'
+                        ? 'bg-white text-blue-600 shadow-sm'
+                        : 'text-gray-600 hover:text-gray-900'
+                    }`}
+                  >
+                    Upload PDF
+                  </button>
+                </div>
+              </div>
+
               {uploadMode === 'pdf' ? (
                 /* PDF Upload Section */
                 <div>

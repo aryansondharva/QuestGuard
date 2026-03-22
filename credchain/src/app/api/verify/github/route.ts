@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { analyzeGitHub } from "@/lib/engines/github-analyzer";
 import { computeTrustScore } from "@/lib/engines/trust-score";
+import { getPersonaConfig, calculatePersonaScore } from "@/lib/persona-scoring";
+import { detectPersona } from "@/lib/persona-detection";
 import { randomUUID } from "crypto";
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { username } = body;
+    const { username, persona: manualPersona } = body;
 
     if (!username || typeof username !== "string") {
       return NextResponse.json(
@@ -29,8 +31,43 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: result.error }, { status: 404 });
     }
 
-    // Compute Trust Score with just GitHub signal
-    const trustResult = computeTrustScore({ github: result });
+    // Auto-detect persona if not manually provided
+    let persona = manualPersona;
+    let personaDetection = null;
+    
+    if (!persona) {
+      personaDetection = detectPersona({ github: result });
+      persona = personaDetection.persona;
+    }
+
+    // Apply persona-based scoring
+    let trustResult;
+    if (persona) {
+      const personaConfig = getPersonaConfig(persona);
+      const baseTrustResult = computeTrustScore({ github: result });
+      
+      // Adjust scores based on persona
+      const personaScoreResult = calculatePersonaScore(
+        baseTrustResult.trust_score,
+        persona,
+        {
+          github: result,
+          positiveFactors: result.flags?.filter((f: string) => !f.includes('low') && !f.includes('missing')),
+          negativeFactors: result.flags?.filter((f: string) => f.includes('low') || f.includes('missing'))
+        }
+      );
+
+      trustResult = {
+        ...baseTrustResult,
+        trust_score: personaScoreResult.score,
+        persona_insights: personaScoreResult.insights,
+        persona_breakdown: personaScoreResult.breakdown,
+        persona_type: persona,
+        persona_recommendations: personaScoreResult.recommendations
+      };
+    } else {
+      trustResult = computeTrustScore({ github: result });
+    }
 
     return NextResponse.json({
       analysis_id: randomUUID(),
@@ -39,6 +76,11 @@ export async function POST(request: NextRequest) {
       breakdown: trustResult.breakdown,
       signals_provided: trustResult.signals_provided,
       top_suggestions: trustResult.top_suggestions,
+      persona_insights: trustResult.persona_insights,
+      persona_breakdown: trustResult.persona_breakdown,
+      persona_type: trustResult.persona_type,
+      persona_recommendations: trustResult.persona_recommendations,
+      auto_detected_persona: personaDetection,
     });
   } catch (err) {
     console.error("GitHub analysis error:", err);
