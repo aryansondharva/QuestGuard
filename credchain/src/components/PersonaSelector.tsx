@@ -1,7 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-import { GraduationCap, Briefcase, Users } from 'lucide-react';
+import { GraduationCap, Briefcase, Users, CheckCircle2 } from 'lucide-react';
 
 export type PersonaType = 'student' | 'industry' | 'mentor';
 
@@ -11,87 +10,108 @@ interface PersonaSelectorProps {
   className?: string;
 }
 
+const PERSONAS = [
+  {
+    type: 'student' as PersonaType,
+    title: 'Student',
+    subtitle: 'In college / just graduated',
+    description: 'GitHub consistency and project depth carry more weight than work history. Certs and open source contributions are a big plus.',
+    icon: GraduationCap,
+    accent: 'bg-blue-600',
+    ring: 'ring-blue-500',
+    badge: 'bg-blue-50 text-blue-700 border-blue-100',
+    boosts: ['GitHub Activity +35%', 'Certs +15%', 'Resume +25%'],
+  },
+  {
+    type: 'industry' as PersonaType,
+    title: 'Industry Professional',
+    subtitle: '2+ years of work experience',
+    description: 'Resume timeline and skill alignment matter most. Your on-chain and GitHub activity reinforce your seniority claims.',
+    icon: Briefcase,
+    accent: 'bg-indigo-600',
+    ring: 'ring-indigo-500',
+    badge: 'bg-indigo-50 text-indigo-700 border-indigo-100',
+    boosts: ['Resume +35%', 'Wallet +30%', 'GitHub +20%'],
+  },
+  {
+    type: 'mentor' as PersonaType,
+    title: 'Mentor / Educator',
+    subtitle: 'Teaching, leading or advising',
+    description: 'Deep on-chain history and open source leadership are the primary signals. Community impact and PR reviews matter.',
+    icon: Users,
+    accent: 'bg-purple-600',
+    ring: 'ring-purple-500',
+    badge: 'bg-purple-50 text-purple-700 border-purple-100',
+    boosts: ['Wallet +30%', 'GitHub +25%', 'Certs +20%'],
+  },
+];
+
 export default function PersonaSelector({ selectedPersona, onPersonaSelect, className = '' }: PersonaSelectorProps) {
-  const personas = [
-    {
-      type: 'student' as PersonaType,
-      title: 'Student',
-      description: 'Prioritize GitHub consistency and certifications over deep job history.',
-      icon: GraduationCap,
-      color: 'blue'
-    },
-    {
-      type: 'industry' as PersonaType,
-      title: 'Industry Professional',
-      description: 'Ideal if you have 2+ years of work experience and consistent repo activity.',
-      icon: Briefcase,
-      color: 'indigo'
-    },
-    {
-      type: 'mentor' as PersonaType,
-      title: 'Mentor/Educator',
-      description: 'Analyze deep on-chain history and open source leadership.',
-      icon: Users,
-      color: 'purple'
-    }
-  ];
+  const selected = PERSONAS.find(p => p.type === selectedPersona);
 
   return (
-    <div className={`space-y-6 ${className}`}>
-      <div className="text-center group">
-        <h3 className="text-xl font-black text-gray-900 mb-2">Select Your Persona</h3>
-        <p className="text-sm text-gray-500 max-w-sm mx-auto">
-          Choosing a persona adjusts the scoring weights to favor your specific career strengths.
+    <div className={`space-y-5 ${className}`}>
+      {/* Title */}
+      <div className="text-center">
+        <h3 className="text-xl font-black text-gray-900 mb-1">Who are you?</h3>
+        <p className="text-xs text-gray-400 uppercase tracking-widest font-bold">
+          Select your career persona — scoring weights adjust automatically
         </p>
       </div>
-      
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {personas.map((persona) => {
+
+      {/* Pill Tab Row */}
+      <div className="flex flex-wrap justify-center gap-3">
+        {PERSONAS.map((persona) => {
           const Icon = persona.icon;
           const isSelected = selectedPersona === persona.type;
-          
           return (
             <button
               key={persona.type}
               onClick={() => onPersonaSelect(persona.type)}
-              className={`group relative p-6 rounded-[2rem] border-2 transition-all duration-300 text-left overflow-hidden ${
-                isSelected 
-                  ? 'border-indigo-600 bg-white shadow-xl shadow-indigo-100/50 -translate-y-1' 
-                  : 'border-gray-100 bg-white hover:border-indigo-200 hover:-translate-y-1'
+              className={`flex items-center gap-2.5 px-5 py-3 rounded-2xl border-2 text-sm font-bold transition-all duration-300 ${
+                isSelected
+                  ? `${persona.accent} border-transparent text-white shadow-xl -translate-y-0.5`
+                  : 'bg-white border-gray-100 text-gray-500 hover:border-gray-300 hover:-translate-y-0.5'
               }`}
             >
-              <div className="relative z-10">
-                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-4 transition-transform group-hover:scale-110 ${
-                  isSelected ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200' : 'bg-gray-50 text-gray-400'
-                }`}>
-                  <Icon className="w-6 h-6" />
-                </div>
-                <h4 className={`font-bold mb-1 transition-colors ${isSelected ? 'text-gray-900 text-lg' : 'text-gray-600 text-base'}`}>
-                  {persona.title}
-                </h4>
-                <p className={`text-xs leading-relaxed transition-opacity ${isSelected ? 'text-gray-500 opacity-100' : 'text-gray-400 opacity-80'}`}>
-                  {persona.description}
-                </p>
-              </div>
-              
-              {isSelected && (
-                <div className="absolute top-2 right-2">
-                   <div className="w-2 h-2 rounded-full bg-indigo-600 animate-ping" />
-                </div>
-              )}
+              <Icon className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-white' : 'text-gray-400'}`} />
+              <span className="whitespace-nowrap">{persona.title}</span>
+              {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-white/80 flex-shrink-0" />}
             </button>
           );
         })}
       </div>
-      
-      {selectedPersona && (
-        <div className="mt-4 p-4 rounded-2xl bg-indigo-50/50 border border-indigo-100 flex items-center gap-3 animate-in fade-in slide-in-from-top-2">
-          <div className="w-6 h-6 rounded-full bg-indigo-600 flex items-center justify-center flex-shrink-0">
-             <div className="w-2 h-2 rounded-full bg-white" />
+
+      {/* Expanded Detail Card — shows when a persona is selected */}
+      {selected && (
+        <div className={`rounded-[1.5rem] border p-6 ${selected.badge} border animate-in fade-in slide-in-from-top-2 duration-300`}>
+          <div className="flex flex-col sm:flex-row sm:items-start gap-4">
+            {/* Icon */}
+            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 text-white ${selected.accent} shadow-lg`}>
+              <selected.icon className="w-6 h-6" />
+            </div>
+
+            {/* Text */}
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-1">
+                <h4 className="font-black text-gray-900">{selected.title}</h4>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${selected.badge}`}>
+                  {selected.subtitle}
+                </span>
+              </div>
+              <p className="text-sm text-gray-600 leading-relaxed mb-4">{selected.description}</p>
+
+              {/* Weight chips */}
+              <div className="flex flex-wrap gap-2">
+                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest self-center">Scoring weights:</span>
+                {selected.boosts.map((b) => (
+                  <span key={b} className={`px-3 py-1 rounded-full text-[10px] font-black border ${selected.badge}`}>
+                    {b}
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
-          <p className="text-xs font-bold text-indigo-700 uppercase tracking-widest">
-            Identity Scanners Optimized for {personas.find(p => p.type === selectedPersona)?.title} Logic
-          </p>
         </div>
       )}
     </div>
