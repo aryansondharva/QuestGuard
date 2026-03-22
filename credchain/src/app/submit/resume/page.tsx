@@ -178,6 +178,8 @@ export default function ResumeSubmitPage() {
                 onPersonaSelect={setSelectedPersona}
               />
 
+              {selectedPersona && (
+                <div className="space-y-6 animate-in fade-in slide-in-from-top-4 duration-500">
               {/* Mode Toggle */}
               <div className="flex justify-center">
                 <div className="inline-flex rounded-xl bg-gray-100 p-1">
@@ -358,16 +360,18 @@ Software Engineer with 5+ years of experience in full-stack development. Led a t
                   ))}
                 </div>
               </div>
-            </div>
 
-            <button
-              type="submit"
-              disabled={wordCount < 20 || extracting}
-              className="w-full mt-6 flex items-center justify-center gap-2 px-6 py-4 rounded-xl text-base font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 shadow-lg shadow-blue-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 hover:-translate-y-0.5"
-            >
-              <Search className="w-5 h-5" />
-              {extracting ? 'Extracting PDF...' : 'Analyze Resume'}
-            </button>
+              <button
+                type="submit"
+                disabled={(!pdfFile && wordCount < 20) || extracting || !selectedPersona}
+                className="w-full mt-6 flex items-center justify-center gap-2 px-6 py-4 rounded-xl text-base font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 shadow-lg shadow-blue-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 hover:-translate-y-0.5"
+              >
+                <Search className="w-5 h-5" />
+                {extracting ? 'Extracting PDF...' : 'Analyze Resume'}
+              </button>
+            </div>
+            )}
+            </div>
           </form>
         ) : (
           /* Loading State */

@@ -11,40 +11,40 @@ export default function SubmitPage() {
   // Helper function to get persona-specific weights
   const getPersonaWeights = () => {
     if (!selectedPersona) return {
-      github: '35%',
-      resume: '35%', 
-      linkedin: '15%',
-      certificates: '20%'
+      github: '30%',
+      resume: '30%', 
+      certificates: '15%',
+      wallet: '25%'
     };
 
     switch (selectedPersona) {
       case 'student':
         return {
-          github: '40%',
-          resume: '30%',
-          linkedin: '15%',
-          certificates: '15%'
+          github: '35%',
+          resume: '25%',
+          certificates: '15%',
+          wallet: '25%'
         };
       case 'industry':
         return {
-          github: '25%',
-          resume: '40%',
-          linkedin: '25%',
-          certificates: '10%'
+          github: '20%',
+          resume: '35%',
+          certificates: '15%',
+          wallet: '30%'
         };
       case 'mentor':
         return {
-          github: '30%',
-          resume: '35%',
-          linkedin: '20%',
-          certificates: '15%'
+          github: '25%',
+          resume: '25%',
+          certificates: '20%',
+          wallet: '30%'
         };
       default:
         return {
-          github: '35%',
-          resume: '35%',
-          linkedin: '15%',
-          certificates: '20%'
+          github: '30%',
+          resume: '30%',
+          certificates: '15%',
+          wallet: '25%'
         };
     }
   };
@@ -138,23 +138,25 @@ export default function SubmitPage() {
             </div>
           </Link>
 
-          {/* LinkedIn */}
+          {/* Web3 Wallet */}
           <Link
-            href="/submit/linkedin"
+            href="/submit/wallet"
             className="group bg-white rounded-2xl shadow-md hover:shadow-xl border border-gray-100 p-6 transition-all duration-300 hover:-translate-y-1 cursor-pointer"
           >
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-200 mb-5 group-hover:scale-110 transition-transform duration-300">
-              <Linkedin className="w-8 h-8 text-white" />
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-600 flex items-center justify-center shadow-lg shadow-violet-200 mb-5 group-hover:scale-110 transition-transform duration-300">
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+              </svg>
             </div>
-            <h3 className="text-lg font-bold text-gray-900 mb-2">Analyze LinkedIn</h3>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">Web3 Identity</h3>
             <p className="text-sm text-gray-600 leading-relaxed mb-4">
-              Paste your LinkedIn profile text. We verify employment history and professional credibility.
+              Analyze on-chain reputation through EVM wallet metrics like activity, balance, and ENS.
             </p>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-cyan-500 bg-cyan-50 px-3 py-1 rounded-full">
-                {selectedPersona ? `${weights.linkedin} weight` : '15% weight'}
+              <span className="text-xs font-medium text-violet-500 bg-violet-50 px-3 py-1 rounded-full">
+                {selectedPersona ? `${weights.wallet} weight` : '20% weight'}
               </span>
-              <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-cyan-500 group-hover:translate-x-1 transition-all" />
+              <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-violet-500 group-hover:translate-x-1 transition-all" />
             </div>
           </Link>
 
@@ -189,9 +191,9 @@ export default function SubmitPage() {
               <h4 className="text-sm font-bold text-gray-900 mb-1">How Scoring Works</h4>
               <p className="text-sm text-gray-600">
                 {selectedPersona ? (
-                  `Each signal is scored 0-100. Your ${selectedPersona === 'student' ? 'Student' : selectedPersona === 'industry' ? 'Industry' : 'Mentor'} Trust Score is weighted: GitHub (${weights.github}) + Resume (${weights.resume}) + LinkedIn (${weights.linkedin}) + Certificates (${weights.certificates}). Submit more signals for a higher accuracy score.`
+                  `Each signal is scored 0-100. Your ${selectedPersona === 'student' ? 'Student' : selectedPersona === 'industry' ? 'Industry' : 'Mentor'} Trust Score is weighted: GitHub (${weights.github}) + Resume (${weights.resume}) + Wallet (${weights.wallet}) + Certificates (${weights.certificates}). Submit more signals for a higher accuracy score.`
                 ) : (
-                  'Each signal is scored 0-100. Your Trust Score is a weighted average: GitHub (35%) + Resume (35%) + Certificates (20%) + Completeness bonus (10%). Submit more signals for a higher accuracy score.'
+                  'Each signal is scored 0-100. Your Trust Score is a weighted average: GitHub (30%) + Resume (30%) + Wallet (25%) + Certificates (15%) + Completeness bonus (10%). Submit more signals for a higher accuracy score.'
                 )}
               </p>
             </div>

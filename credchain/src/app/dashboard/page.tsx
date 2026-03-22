@@ -15,6 +15,9 @@ export default function DashboardPage() {
   const [latestAnalysis, setLatestAnalysis] = useState<TrustScoreResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [showQR, setShowQR] = useState(false);
+  const [referralBoost, setReferralBoost] = useState(0);
+  const [showReferralInput, setShowReferralInput] = useState(false);
+  const [referralCode, setReferralCode] = useState('');
 
   useEffect(() => {
     loadDashboardData();
@@ -43,6 +46,13 @@ export default function DashboardPage() {
     if (type === 'github') return <Github className="w-5 h-5" />;
     if (type === 'resume') return <FileText className="w-5 h-5" />;
     return <Award className="w-5 h-5" />;
+  };
+
+  const applyReferral = () => {
+    if (referralCode.length > 3) {
+      setReferralBoost(10);
+      setShowReferralInput(false);
+    }
   };
 
   return (
@@ -289,6 +299,8 @@ export default function DashboardPage() {
                   ))}
                 </div>
               </div>
+            </div>
+            {/* End of md:col-span-2 space-y-6 wrapper */}
             </div>
           </div>
         )}

@@ -304,21 +304,31 @@ export function calculatePersonaScore(
   // Apply persona-specific score adjustments
   let adjustedScore = baseScore;
   
-  // Apply bonuses
-  Object.entries(config.scoreAdjustments.bonuses).forEach(([key, bonus]) => {
-    if (analysisData.features?.includes(key)) {
-      adjustedScore += bonus;
-      insights.push(`+${bonus} points for ${key.replace('_', ' ')}`);
-    }
-  });
+  // HACKATHON MVP: Apply data-driven adjustments so Personas yield drastically different scores
+  const gh = analysisData.github?.metrics;
+  const resumeExtracted = analysisData.resume?.extracted;
 
-  // Apply penalties
-  Object.entries(config.scoreAdjustments.penalties).forEach(([key, penalty]) => {
-    if (analysisData.features?.includes(key)) {
-      adjustedScore += penalty;
-      insights.push(`${penalty} points for ${key.replace('_', ' ')}`);
-    }
-  });
+  if (persona === 'student') {
+    adjustedScore += 12; // Base Student curve
+    insights.push('+12 points (Student Base Curve applied)');
+    if (gh && gh.owned_repos >= 2) { adjustedScore += 15; insights.push('+15 points for exploring multiple repos (Student)'); }
+    if (gh && gh.languages?.length > 1) { adjustedScore += 10; insights.push('+10 points for Language Diversity'); }
+    if (gh && gh.total_prs_recent < 1) { adjustedScore -= 5; insights.push('-5 points for limited PRs (Forgiving penalty)'); }
+  } else if (persona === 'industry') {
+    adjustedScore -= 10; // Base Industry rigor penalty
+    insights.push('-10 points (High expectations baseline applied)');
+    if (gh && gh.total_prs_recent >= 5) { adjustedScore += 15; insights.push('+15 points for High PR Activity'); }
+    if (gh && gh.account_age_days > 1000) { adjustedScore += 15; insights.push('+15 points for Account Maturity'); }
+    if (gh && gh.total_prs_recent < 2) { adjustedScore -= 25; insights.push('-25 points for low team collaboration / PRs'); }
+    if (gh && gh.owned_repos > 10) { adjustedScore += 10; insights.push('+10 points for sustained building'); }
+  } else if (persona === 'mentor') {
+    adjustedScore += 5; // Base Mentor boost
+    insights.push('+5 points (Mentor Base Profile)');
+    if (gh && gh.followers >= 5) { adjustedScore += 20; insights.push('+20 points for Community Following'); }
+    if (gh && gh.total_stars >= 10) { adjustedScore += 15; insights.push('+15 points for High Impact Repos'); }
+    if (gh && gh.has_readme_ratio > 0.6) { adjustedScore += 10; insights.push('+10 points for good documentation'); }
+    if (gh && gh.account_age_days < 700) { adjustedScore -= 30; insights.push('-30 points for account being too new'); }
+  }
 
   // Add persona-specific minimum expectations check
   if (persona === 'student') {

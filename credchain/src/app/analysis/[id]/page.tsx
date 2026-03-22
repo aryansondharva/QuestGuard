@@ -127,10 +127,10 @@ export default function AnalysisResultPage() {
     );
   }
 
-  // Collect all suggestions from breakdowns
   const allSuggestions = [
     ...(data.breakdown.github?.suggestions || []),
     ...(data.breakdown.resume?.suggestions || []),
+    ...(data.breakdown.wallet?.suggestions || []),
     ...(data.breakdown.certificate?.suggestions || []),
   ].sort((a, b) => {
     const order = { high: 0, medium: 1, low: 2 };
@@ -141,6 +141,7 @@ export default function AnalysisResultPage() {
   const allFlags = [
     ...(data.breakdown.github?.flags || []),
     ...(data.breakdown.resume?.flags || []),
+    ...(data.breakdown.wallet?.flags || []),
   ];
 
   return (
@@ -185,6 +186,17 @@ export default function AnalysisResultPage() {
                 label="Resume / LinkedIn"
                 score={data.breakdown.resume.score}
                 icon={<FileText className="w-4 h-4 text-blue-600" />}
+              />
+            )}
+            {data.breakdown.wallet && (
+              <ScoreBar
+                label="Web3 Wallet"
+                score={data.breakdown.wallet.score}
+                icon={
+                  <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 text-violet-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                  </svg>
+                }
               />
             )}
             {data.breakdown.certificate && (
@@ -325,6 +337,7 @@ export default function AnalysisResultPage() {
                 tier: data.tier,
                 githubScore: data.breakdown.github?.score || 0,
                 resumeScore: data.breakdown.resume?.score || 0,
+                walletScore: data.breakdown.wallet?.score || 0,
                 certScore: data.breakdown.certificate?.score || 0,
                 issuedAt: Math.floor(Date.now() / 1000),
               })} onClose={() => setShowQR(false)} />

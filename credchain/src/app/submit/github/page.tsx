@@ -90,7 +90,9 @@ export default function GitHubSubmitPage() {
                 onPersonaSelect={setSelectedPersona}
               />
 
-              {/* GitHub Username Input */}
+              {selectedPersona && (
+                <div className="space-y-6 animate-in fade-in slide-in-from-top-4 duration-500">
+                  {/* GitHub Username Input */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   GitHub Username
@@ -127,7 +129,6 @@ export default function GitHubSubmitPage() {
                   ))}
                 </div>
               </div>
-            </div>
 
             <button
               type="submit"

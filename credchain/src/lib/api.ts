@@ -43,6 +43,21 @@ export interface TrustScoreResponse {
       institution_recognized?: boolean;
       suggestions: Suggestion[];
     };
+    wallet?: {
+      score: number;
+      activity_score?: number;
+      wealth_score?: number;
+      metrics: {
+        address: string;
+        balance_eth: string;
+        tx_count: number;
+        has_ens: boolean;
+        ens_name: string | null;
+        [key: string]: unknown;
+      };
+      flags: string[];
+      suggestions: Suggestion[];
+    };
   };
   signals_provided?: string[];
   top_suggestions: Suggestion[];
@@ -145,6 +160,21 @@ export async function analyzeLinkedIn(text: string, persona?: 'student' | 'indus
   return res.json();
 }
 
+export async function analyzeWallet(address: string, persona?: 'student' | 'industry' | 'mentor'): Promise<TrustScoreResponse> {
+  const res = await fetch("/api/verify/wallet", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ address, persona }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(err.error || `Wallet analysis failed (${res.status})`);
+  }
+
+  return res.json();
+}
+
 export async function analyzeCombined(username: string, resumeText: string, name?: string): Promise<TrustScoreResponse> {
   const res = await fetch("/api/analyze", {
     method: "POST",
@@ -198,7 +228,7 @@ export function storeAnalysis(data: TrustScoreResponse): void {
       id: data.analysis_id,
       trust_score: data.trust_score,
       tier: data.tier,
-      type: data.breakdown.github ? "github" : data.breakdown.resume ? "resume" : "certificate",
+      type: data.breakdown.github ? "github" : data.breakdown.resume ? "resume" : data.breakdown.wallet ? "wallet" : "certificate",
       created_at: new Date().toISOString(),
     });
     localStorage.setItem("questguard_analyses", JSON.stringify(list));
