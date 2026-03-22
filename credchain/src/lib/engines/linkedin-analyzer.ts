@@ -1,37 +1,16 @@
 /**
- * LinkedIn Profile Analyzer — AI Engine
+ * LinkedIn Profile Analyzer
  *
- * Specifically analyzes LinkedIn profile text for:
- * - Professional network size and quality
- * - Employment history verification
- * - Skills and endorsements validation
- * - Recommendations and social proof
- * - Profile completeness and optimization
+ * Accepts pasted LinkedIn profile text and analyzes:
+ * - Profile completeness (headline, about, experience, education, skills)
+ * - Experience depth (roles, tenure, progression)
+ * - Network signals (connections count, recommendations)
+ * - Content engagement (posts, articles mentioned)
+ * - Skill endorsement signals
+ *
+ * Input: Pasted text from LinkedIn profile page
+ * Output: Score (0-100) + metrics + flags + suggestions
  */
-
-export interface LinkedInAnalysisResult {
-  category: "linkedin";
-  overall_score: number;
-  network_score: number;
-  experience_score: number;
-  credibility_score: number;
-  completeness_score: number;
-  extracted: {
-    connections_count: number;
-    recommendations_count: number;
-    skills_count: number;
-    endorsements_count: number;
-    positions_count: number;
-    education_count: number;
-    years_of_experience: number;
-    has_profile_photo: boolean;
-    has_headline: boolean;
-    has_summary: boolean;
-    is_complete: boolean;
-  };
-  flags: string[];
-  suggestions: Suggestion[];
-}
 
 export interface Suggestion {
   area: string;
@@ -40,431 +19,299 @@ export interface Suggestion {
   score_boost: string;
 }
 
-// LinkedIn-specific patterns
-const LINKEDIN_SKILLS = new Set([
-  "javascript", "python", "java", "react", "node.js", "aws", "docker", "kubernetes",
-  "sql", "mongodb", "postgresql", "machine learning", "data science", "leadership",
-  "project management", "agile", "scrum", "devops", "ci/cd", "git", "linux",
-  "typescript", "angular", "vue.js", "django", "flask", "ruby", "go", "rust",
-  "blockchain", "web3", "artificial intelligence", "deep learning", "nlp",
-  "product management", "ux design", "ui design", "figma", "salesforce"
+export interface LinkedInAnalysisResult {
+  category: "linkedin";
+  overall_score: number;
+  completeness_score: number;
+  experience_score: number;
+  metrics: {
+    has_headline: boolean;
+    has_about: boolean;
+    has_experience: boolean;
+    has_education: boolean;
+    has_skills: boolean;
+    has_certifications: boolean;
+    has_recommendations: boolean;
+    estimated_connections: string;
+    experience_entries: number;
+    skill_count: number;
+    years_of_experience: number;
+    profile_sections_found: string[];
+  };
+  flags: string[];
+  suggestions: Suggestion[];
+}
+
+// LinkedIn section headers
+const SECTION_PATTERNS: Record<string, RegExp> = {
+  about: /\b(about|summary|bio)\b/i,
+  experience: /\b(experience|work\s+history|employment)\b/i,
+  education: /\b(education|academic|university|college|degree)\b/i,
+  skills: /\b(skills|competencies|expertise|top\s+skills)\b/i,
+  certifications: /\b(certifications?|licenses?|credentials?)\b/i,
+  recommendations: /\b(recommendations?|endorsements?|testimonials?)\b/i,
+  projects: /\b(projects?|portfolio)\b/i,
+  publications: /\b(publications?|articles?|posts?)\b/i,
+  volunteer: /\b(volunteer|volunteering)\b/i,
+  honors: /\b(honors?|awards?|achievements?)\b/i,
+};
+
+const KNOWN_SKILLS = new Set([
+  "python", "javascript", "typescript", "java", "c++", "go", "rust", "react",
+  "angular", "vue", "next.js", "node.js", "django", "flask", "sql", "postgresql",
+  "mongodb", "aws", "gcp", "azure", "docker", "kubernetes", "git", "linux",
+  "machine learning", "deep learning", "nlp", "pytorch", "tensorflow",
+  "solidity", "web3", "blockchain", "figma", "agile", "scrum",
+  "data science", "data analysis", "pandas", "numpy", "product management",
+  "project management", "leadership", "communication", "strategic planning",
+  "marketing", "sales", "finance", "accounting", "consulting",
+  "ux design", "ui design", "graphic design", "content writing",
+  "devops", "ci/cd", "microservices", "rest api", "graphql",
+  "excel", "powerpoint", "tableau", "power bi", "sap",
+  "html", "css", "tailwind", "fastapi", "express",
+  "langchain", "rag", "vector databases", "n8n", "supabase",
 ]);
 
-const COMPANY_PATTERNS = [
-  /\b(google|amazon|microsoft|apple|facebook|meta|netflix|tesla|uber|airbnb|linkedin|twitter|instagram|snapchat|spotify|adobe|oracle|salesforce|ibm|intel|nvidia|amd)\b/gi,
-  /\b(accenture|deloitte|pwc|kpmg|ernst\s+&young|mckinsey|boston\s+consulting|bain|goldman\s+sachs|jpmorgan|morgan\s+stanley)\b/gi,
-  /\b(startup|founder|co-?founder|entrepreneur|owner)\b/gi
+// Connection count patterns
+const CONNECTION_PATTERNS = [
+  { pattern: /500\+\s*connections/i, value: "500+" },
+  { pattern: /(\d+)\s*connections/i, value: null },
+  { pattern: /(\d+)\s*followers/i, value: null },
 ];
 
-const EDUCATION_PATTERNS = [
-  /\b(bachelor|master|phd|b\.tech|m\.tech|mba|b\.sc|m\.sc|b\.e|m\.e)\b/gi,
-  /\b(university|college|institute|institute\s+of\s+technology)\b/gi,
-  /\b(iit|nit|iiit|bits|vit|mit|stanford|harvard|oxford|cambridge)\b/gi
-];
+// Job title seniority
+const SENIORITY_MAP: Record<string, number> = {
+  intern: 0, trainee: 0, apprentice: 0,
+  junior: 1, associate: 1, assistant: 1,
+  mid: 2, "software engineer": 2, developer: 2, analyst: 2, designer: 2,
+  senior: 3, "sr.": 3, specialist: 3,
+  lead: 4, principal: 4, staff: 4,
+  manager: 5, director: 6, vp: 7, "vice president": 7,
+  "head of": 7, cto: 8, ceo: 9, founder: 8, "co-founder": 8,
+};
 
-const RECOMMENDATION_PATTERNS = [
-  /\b(recommendation|recommended|endorsement|endorsed)\b/gi,
-  /\b(\d+\s+(recommendations|recommend|endorsements|endorse))\b/gi,
-  /\b(top\s+rated|expert|highly\s+recommended)\b/gi
-];
-
-export function analyzeLinkedInProfile(text: string): LinkedInAnalysisResult {
-  const lowerText = text.toLowerCase();
+export function analyzeLinkedIn(text: string): LinkedInAnalysisResult {
+  const lower = text.toLowerCase();
   const lines = text.split("\n").filter((l) => l.trim().length > 0);
 
-  // Extract LinkedIn-specific data
-  const connections = extractConnections(lowerText);
-  const recommendations = extractRecommendations(lowerText);
-  const skills = extractLinkedInSkills(lowerText);
-  const endorsements = extractEndorsements(lowerText);
-  const positions = extractPositions(text);
-  const education = extractEducation(text);
-  const yearsExp = extractYearsExperience(text);
-  
-  // Profile completeness checks
-  const hasProfilePhoto = checkProfilePhoto(text);
-  const hasHeadline = checkHeadline(lines);
-  const hasSummary = checkSummary(text);
-  const isComplete = checkProfileCompleteness(text, lines);
+  // Detect sections
+  const sectionsFound: string[] = [];
+  for (const [section, pattern] of Object.entries(SECTION_PATTERNS)) {
+    if (pattern.test(lower)) sectionsFound.push(section);
+  }
 
-  // Calculate scores
-  const { network_score, networkFlags } = scoreNetwork(connections, recommendations, endorsements);
-  const { experience_score, experienceFlags } = scoreLinkedInExperience(positions, yearsExp, skills);
-  const { credibility_score, credibilityFlags } = scoreCredibility(recommendations, endorsements, positions, education);
-  const { completeness_score, completenessFlags } = scoreCompleteness(hasProfilePhoto, hasHeadline, hasSummary, isComplete, skills);
+  // Extract metrics
+  const hasHeadline = lines.length > 1 && lines[1]?.trim().length > 5;
+  const hasAbout = sectionsFound.includes("about") || /summary|passionate about|i am|i'm a|professional with/i.test(lower);
+  const hasExperience = sectionsFound.includes("experience");
+  const hasEducation = sectionsFound.includes("education");
+  const hasSkills = sectionsFound.includes("skills");
+  const hasCertifications = sectionsFound.includes("certifications");
+  const hasRecommendations = sectionsFound.includes("recommendations");
 
-  const overall_score = Math.round(
-    network_score * 0.25 + 
-    experience_score * 0.35 + 
-    credibility_score * 0.25 + 
-    completeness_score * 0.15
+  // Count experience entries (look for date patterns near role-like text)
+  const experienceEntries = countExperienceEntries(text);
+
+  // Extract skills
+  const foundSkills: string[] = [];
+  for (const skill of KNOWN_SKILLS) {
+    if (lower.includes(skill)) foundSkills.push(skill);
+  }
+
+  // Estimate connections
+  let estimatedConnections = "unknown";
+  for (const cp of CONNECTION_PATTERNS) {
+    const match = text.match(cp.pattern);
+    if (match) {
+      estimatedConnections = cp.value || match[1];
+      break;
+    }
+  }
+
+  // Years of experience
+  const years = [...new Set((text.match(/\b(19|20)\d{2}\b/g) || []).map(Number))].sort();
+  const yearsExp = years.length >= 2
+    ? Math.min(Math.max(...years), new Date().getFullYear()) - Math.min(...years)
+    : 0;
+
+  // Score
+  const completenessScore = scoreCompleteness(
+    hasHeadline, hasAbout, hasExperience, hasEducation,
+    hasSkills, hasCertifications, hasRecommendations, sectionsFound.length
+  );
+  const experienceScoreVal = scoreExperience(
+    experienceEntries, foundSkills.length, yearsExp, hasRecommendations, estimatedConnections
   );
 
-  const flags = [...networkFlags, ...experienceFlags, ...credibilityFlags, ...completenessFlags];
-  const suggestions = generateLinkedInSuggestions(
-    network_score, experience_score, credibility_score, completeness_score,
-    connections, recommendations, skills, endorsements, positions, hasHeadline, hasSummary
+  const overall = Math.min(Math.round(completenessScore * 0.45 + experienceScoreVal * 0.55), 100);
+
+  const flags = generateFlags(
+    hasAbout, hasSkills, experienceEntries, foundSkills.length, estimatedConnections, lines.length
+  );
+  const suggestions = generateSuggestions(
+    hasHeadline, hasAbout, hasSkills, hasCertifications, hasRecommendations,
+    foundSkills.length, experienceEntries, estimatedConnections
   );
 
   return {
     category: "linkedin",
-    overall_score,
-    network_score,
-    experience_score,
-    credibility_score,
-    completeness_score,
-    extracted: {
-      connections_count: connections,
-      recommendations_count: recommendations,
-      skills_count: skills.length,
-      endorsements_count: endorsements,
-      positions_count: positions.length,
-      education_count: education.length,
-      years_of_experience: yearsExp,
-      has_profile_photo: hasProfilePhoto,
+    overall_score: overall,
+    completeness_score: completenessScore,
+    experience_score: experienceScoreVal,
+    metrics: {
       has_headline: hasHeadline,
-      has_summary: hasSummary,
-      is_complete: isComplete
+      has_about: hasAbout,
+      has_experience: hasExperience,
+      has_education: hasEducation,
+      has_skills: hasSkills,
+      has_certifications: hasCertifications,
+      has_recommendations: hasRecommendations,
+      estimated_connections: estimatedConnections,
+      experience_entries: experienceEntries,
+      skill_count: foundSkills.length,
+      years_of_experience: yearsExp,
+      profile_sections_found: sectionsFound,
     },
     flags,
-    suggestions
+    suggestions,
   };
 }
 
-function extractConnections(text: string): number {
-  // Look for connection count patterns
-  const patterns = [
-    /(\d+(?:,\d+)*)\s*(?:connections|contacts)/i,
-    /(\d+(?:,\d+)*)\s*\+\s*(?:connections|contacts)/i,
-    /(\d+)\s*(?:k|k\s*\+)\s*(?:connections|contacts)/i,
-    /connections?\s*[:\-]\s*(\d+(?:,\d+)*)/i
-  ];
-
-  for (const pattern of patterns) {
-    const match = text.match(pattern);
-    if (match) {
-      const num = match[1].replace(/,/g, '');
-      if (num.includes('k')) {
-        return parseInt(parseFloat(num.replace('k', '')) * 1000);
-      }
-      return parseInt(num);
-    }
-  }
-
-  return 0; // Not found
-}
-
-function extractRecommendations(text: string): number {
-  const patterns = [
-    /(\d+(?:,\d+)*)\s*(?:recommendations|recommend|endorsements|endorse)/i,
-    /recommendations?\s*[:\-]\s*(\d+(?:,\d+)*)/i
-  ];
-
-  for (const pattern of patterns) {
-    const match = text.match(pattern);
-    if (match) {
-      return parseInt(match[1].replace(/,/g, ''));
-    }
-  }
-
-  // Count actual recommendation keywords
-  const matches = text.match(RECOMMENDATION_PATTERNS[0]);
-  return matches ? Math.min(matches.length, 20) : 0;
-}
-
-function extractLinkedInSkills(text: string): string[] {
-  const found: string[] = [];
-  for (const skill of LINKEDIN_SKILLS) {
-    if (text.includes(skill)) found.push(skill);
-  }
-  return found.sort();
-}
-
-function extractEndorsements(text: string): number {
-  // Look for endorsement patterns
-  const patterns = [
-    /(\d+(?:,\d+)*)\s*(?:endorsements|endorse)/i,
-    /(\d+)\s*(?:people|connections)\s*(?:endorsed|recommended)\s+(?:this|these)/i
-  ];
-
-  for (const pattern of patterns) {
-    const match = text.match(pattern);
-    if (match) {
-      return parseInt(match[1].replace(/,/g, ''));
-    }
-  }
-
-  return 0;
-}
-
-function extractPositions(text: string): string[] {
-  const positionPatterns = [
-    /\b(senior|junior|lead|principal|staff|intern)\s+(developer|engineer|designer|analyst|manager|consultant)\b/gi,
-    /\b(developer|engineer|designer|analyst|scientist|consultant|manager|director)\s+(at|@)\s+[^,\n]+/gi,
-    /\b(current|previous|past)\s*(?:position|role|job)\s*[:\-]\s*[^,\n]+/gi
-  ];
-
-  const positions: string[] = [];
-  for (const pattern of positionPatterns) {
-    const matches = text.match(pattern);
-    if (matches) positions.push(...matches);
-  }
-  
-  return [...new Set(positions.map(p => p.trim()))];
-}
-
-function extractEducation(text: string): string[] {
-  const education: string[] = [];
-  for (const pattern of EDUCATION_PATTERNS) {
-    const matches = text.match(pattern);
-    if (matches) education.push(...matches);
-  }
-  return [...new Set(education)];
-}
-
-function extractYearsExperience(text: string): number {
-  const years: number[] = [];
-  const yearPattern = /\b(19|20)\d{2}\b/g;
-  let match;
-  
-  while ((match = yearPattern.exec(text)) !== null) {
-    const year = parseInt(match[0]);
-    if (year >= 1950 && year <= new Date().getFullYear()) {
-      years.push(year);
-    }
-  }
-
-  if (years.length < 2) return 0;
-  
-  const currentYear = new Date().getFullYear();
-  const minYear = Math.min(...years);
-  const maxYear = Math.min(Math.max(...years), currentYear);
-  return maxYear - minYear;
-}
-
-function checkProfilePhoto(text: string): boolean {
-  // LinkedIn profiles usually mention profile photo or have image indicators
-  return /\b(profile\s*photo|profile\s*picture|avatar|image)\b/i.test(text);
-}
-
-function checkHeadline(lines: string[]): boolean {
-  // Look for headline patterns (usually first few lines)
-  const headlinePatterns = [
-    /\b(senior|junior|lead|principal)\b/i,
-    /\b(developer|engineer|designer|analyst|scientist|consultant|manager)\b/i,
-    /\b(at|@)\s+\w+/i,
-    /\b(\|•\|)/i // LinkedIn separator
-  ];
-
-  return lines.slice(0, 3).some(line => 
-    headlinePatterns.some(pattern => pattern.test(line))
+function countExperienceEntries(text: string): number {
+  // Count date ranges (each likely represents a position)
+  const dateRanges = text.match(
+    /((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,]*\d{4})\s*[-–—to\s]+\s*((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,]*\d{4}|present|current)/gi
   );
+  const yearRanges = text.match(/\b(20\d{2})\s*[-–—]+\s*(20\d{2}|present|current)\b/gi);
+  return (dateRanges?.length || 0) + (yearRanges?.length || 0);
 }
 
-function checkSummary(text: string): boolean {
-  // Look for summary/about section
-  return /\b(about|summary|bio|introduction)\b/i.test(text) || text.length > 500;
+function scoreCompleteness(
+  headline: boolean, about: boolean, experience: boolean, education: boolean,
+  skills: boolean, certifications: boolean, recommendations: boolean, sectionCount: number
+): number {
+  let score = 20; // base
+  if (headline) score += 10;
+  if (about) score += 15;
+  if (experience) score += 20;
+  if (education) score += 10;
+  if (skills) score += 10;
+  if (certifications) score += 8;
+  if (recommendations) score += 7;
+  // Bonus for having many sections
+  score += Math.min(sectionCount * 2, 10);
+  return Math.min(score, 100);
 }
 
-function checkProfileCompleteness(text: string, lines: string[]): boolean {
-  const hasContact = /\b(email|phone|contact)\b/i.test(text);
-  const hasLocation = /\b(city|state|country|location)\b/i.test(text);
-  const hasMultipleSections = lines.length > 10;
-  
-  return hasContact && hasLocation && hasMultipleSections;
-}
+function scoreExperience(
+  entries: number, skillCount: number, yearsExp: number,
+  hasRecs: boolean, connections: string
+): number {
+  let score = 20;
 
-function scoreNetwork(connections: number, recommendations: number, endorsements: number): 
-  { network_score: number; networkFlags: string[] } {
-  let score = 30;
-  const flags: string[] = [];
+  // Experience entries
+  if (entries >= 4) score += 25;
+  else if (entries >= 2) score += 18;
+  else if (entries >= 1) score += 10;
 
-  // Connection scoring
-  if (connections >= 10000) score += 25;
-  else if (connections >= 5000) score += 20;
-  else if (connections >= 1000) score += 15;
-  else if (connections >= 500) score += 10;
-  else if (connections >= 100) score += 5;
-  else {
-    flags.push("Limited professional network - consider building more connections");
-    score -= 10;
-  }
+  // Skills
+  if (skillCount >= 15) score += 20;
+  else if (skillCount >= 8) score += 15;
+  else if (skillCount >= 3) score += 8;
 
-  // Recommendation scoring
-  if (recommendations >= 20) score += 20;
-  else if (recommendations >= 10) score += 15;
-  else if (recommendations >= 5) score += 10;
-  else if (recommendations >= 2) score += 5;
-  else {
-    flags.push("Few or no recommendations - ask colleagues to recommend you");
-    score -= 10;
-  }
-
-  // Endorsement scoring
-  if (endorsements >= 50) score += 15;
-  else if (endorsements >= 20) score += 10;
-  else if (endorsements >= 10) score += 5;
-
-  return { network_score: Math.max(Math.min(score, 100), 0), networkFlags: flags };
-}
-
-function scoreLinkedInExperience(positions: string[], yearsExp: number, skills: string[]): 
-  { experience_score: number; experienceFlags: string[] } {
-  let score = 30;
-  const flags: string[] = [];
-
-  // Position scoring
-  if (positions.length >= 5) score += 20;
-  else if (positions.length >= 3) score += 15;
-  else if (positions.length >= 2) score += 10;
-  else if (positions.length >= 1) score += 5;
-  else {
-    flags.push("No clear positions listed - add your work experience");
-    score -= 15;
-  }
-
-  // Years of experience
-  if (yearsExp >= 10) score += 15;
-  else if (yearsExp >= 5) score += 12;
-  else if (yearsExp >= 3) score += 8;
+  // Years
+  if (yearsExp >= 5) score += 15;
+  else if (yearsExp >= 2) score += 10;
   else if (yearsExp >= 1) score += 5;
 
-  // Skills scoring
-  if (skills.length >= 15) score += 15;
-  else if (skills.length >= 10) score += 12;
-  else if (skills.length >= 5) score += 8;
-  else if (skills.length >= 3) score += 5;
-  else {
-    flags.push("Few skills listed - add more relevant skills");
-    score -= 8;
+  // Recommendations
+  if (hasRecs) score += 10;
+
+  // Connections
+  if (connections === "500+") score += 10;
+  else if (connections !== "unknown") {
+    const num = parseInt(connections);
+    if (num >= 200) score += 8;
+    else if (num >= 50) score += 5;
   }
 
-  return { experience_score: Math.max(Math.min(score, 100), 0), experienceFlags: flags };
+  return Math.min(score, 100);
 }
 
-function scoreCredibility(recommendations: number, endorsements: number, positions: string[], education: string[]): 
-  { credibility_score: number; credibilityFlags: string[] } {
-  let score = 40;
+function generateFlags(
+  hasAbout: boolean, hasSkills: boolean, entries: number,
+  skillCount: number, connections: string, lineCount: number
+): string[] {
   const flags: string[] = [];
-
-  // Social proof scoring
-  if (recommendations >= 10 && endorsements >= 20) score += 25;
-  else if (recommendations >= 5 && endorsements >= 10) score += 20;
-  else if (recommendations >= 2 && endorsements >= 5) score += 15;
-  else if (recommendations >= 1) score += 10;
-  else {
-    flags.push("Limited social proof - recommendations build credibility");
-    score -= 15;
-  }
-
-  // Position credibility
-  if (positions.length >= 3) score += 15;
-  else if (positions.length >= 2) score += 10;
-  else if (positions.length >= 1) score += 5;
-
-  // Education credibility
-  if (education.length >= 2) score += 10;
-  else if (education.length >= 1) score += 5;
-
-  return { credibility_score: Math.max(Math.min(score, 100), 0), credibilityFlags: flags };
+  if (!hasAbout) flags.push("No About/Summary section — profile appears incomplete");
+  if (entries === 0) flags.push("No experience entries with dates found");
+  if (skillCount < 3) flags.push("Very few skills detected — profile may be sparse");
+  if (lineCount < 10) flags.push("Very short profile text — may be missing sections");
+  return flags;
 }
 
-function scoreCompleteness(hasPhoto: boolean, hasHeadline: boolean, hasSummary: boolean, isComplete: boolean, skills: string[]): 
-  { completeness_score: number; completenessFlags: string[] } {
-  let score = 30;
-  const flags: string[] = [];
-
-  if (hasPhoto) score += 15;
-  else flags.push("Add a professional profile photo");
-
-  if (hasHeadline) score += 20;
-  else flags.push("Add a compelling headline");
-
-  if (hasSummary) score += 20;
-  else flags.push("Add an about/summary section");
-
-  if (isComplete) score += 15;
-  else flags.push("Complete your profile with contact info and location");
-
-  if (skills.length >= 10) score += 10;
-  else if (skills.length >= 5) score += 5;
-
-  return { completeness_score: Math.max(Math.min(score, 100), 0), completenessFlags: flags };
-}
-
-function generateLinkedInSuggestions(
-  networkScore: number, experienceScore: number, credibilityScore: number, completenessScore: number,
-  connections: number, recommendations: number, skills: string[], endorsements: number,
-  positions: string[], hasHeadline: boolean, hasSummary: boolean
+function generateSuggestions(
+  hasHeadline: boolean, hasAbout: boolean, hasSkills: boolean,
+  hasCerts: boolean, hasRecs: boolean, skillCount: number,
+  entries: number, connections: string
 ): Suggestion[] {
-  const suggestions: Suggestion[] = [];
+  const sug: Suggestion[] = [];
 
-  if (connections < 500) {
-    suggestions.push({
-      area: "Build Your Network",
-      tip: "Connect with colleagues, classmates, and industry professionals. Aim for 500+ connections to appear more established.",
+  if (!hasAbout) {
+    sug.push({
+      area: "About Section",
+      tip: "Write a compelling About section (3-5 sentences). Summarize your expertise, what you're building, and what you're looking for.",
       impact: "high",
-      score_boost: "+15 points"
+      score_boost: "+12 points",
     });
   }
 
-  if (recommendations < 5) {
-    suggestions.push({
-      area: "Get Recommendations",
-      tip: "Request recommendations from managers, colleagues, and clients. Quality recommendations significantly boost credibility.",
-      impact: "high", 
-      score_boost: "+20 points"
+  if (!hasRecs) {
+    sug.push({
+      area: "Recommendations",
+      tip: "Request 2-3 recommendations from colleagues or managers. Recommendations from real people massively boost credibility.",
+      impact: "high",
+      score_boost: "+8 points",
     });
   }
 
-  if (skills.length < 10) {
-    suggestions.push({
-      area: "Add More Skills",
-      tip: "List all relevant technical and soft skills. Endorsed skills carry more weight on LinkedIn.",
+  if (skillCount < 8) {
+    sug.push({
+      area: "Skills List",
+      tip: "Add more skills to your profile. LinkedIn allows up to 50 — list all relevant technologies, tools, and soft skills.",
       impact: "medium",
-      score_boost: "+10 points"
+      score_boost: "+6 points",
+    });
+  }
+
+  if (!hasCerts) {
+    sug.push({
+      area: "Certifications",
+      tip: "Add relevant certifications (AWS, Google Cloud, Coursera, etc.). Even free certifications add credibility.",
+      impact: "medium",
+      score_boost: "+5 points",
+    });
+  }
+
+  if (entries < 2) {
+    sug.push({
+      area: "Experience Detail",
+      tip: "Add more detail to your experience entries — include dates, responsibilities, and achievements for each role.",
+      impact: "high",
+      score_boost: "+10 points",
     });
   }
 
   if (!hasHeadline) {
-    suggestions.push({
-      area: "Create a Headline",
-      tip: "Add a compelling headline under your name. Example: 'Senior Software Engineer | AWS Certified | Building Scalable Solutions'",
-      impact: "high",
-      score_boost: "+12 points"
-    });
-  }
-
-  if (!hasSummary) {
-    suggestions.push({
-      area: "Add About Section",
-      tip: "Write a summary that showcases your expertise, achievements, and career goals. This is your professional story.",
-      impact: "high",
-      score_boost: "+15 points"
-    });
-  }
-
-  if (positions.length < 2) {
-    suggestions.push({
-      area: "Detail Experience",
-      tip: "Add all relevant positions with descriptions. Include achievements and metrics for each role.",
+    sug.push({
+      area: "Headline",
+      tip: "Craft a strong headline beyond just your job title. Example: 'Full-Stack Developer | Building AI-powered platforms | Open Source Contributor'",
       impact: "medium",
-      score_boost: "+10 points"
+      score_boost: "+4 points",
     });
   }
 
-  if (endorsements < 10) {
-    suggestions.push({
-      area: "Increase Endorsements",
-      tip: "Endorse skills of connections and they'll likely endorse you back. Focus on your strongest skills.",
-      impact: "low",
-      score_boost: "+5 points"
-    });
-  }
-
-  // Sort by impact
   const impactOrder = { high: 0, medium: 1, low: 2 };
-  suggestions.sort((a, b) => impactOrder[a.impact] - impactOrder[b.impact]);
-
-  return suggestions;
+  sug.sort((a, b) => impactOrder[a.impact] - impactOrder[b.impact]);
+  return sug;
 }

@@ -4,7 +4,7 @@ require('dotenv').config({ path: '.env.local' });
 
 async function main() {
   const rpcUrl = process.env.SEPOLIA_RPC_URL || process.env.NEXT_PUBLIC_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com';
-  const privateKey = process.env.PRIVATE_KEY;
+  const privateKey = process.env.YOUR_METAMASK_PRIVATE_KEY || process.env.PRIVATE_KEY;
 
   if (!privateKey) {
     console.error('❌ Missing PRIVATE_KEY in environment or .env.local');
@@ -22,7 +22,7 @@ async function main() {
 
     console.log('🔗 Connected to network, preparing to register schema...');
 
-    const schema = 'string name,uint256 trustScore,uint256 githubScore,uint256 resumeScore,uint256 certScore,string tier';
+    const schema = 'string name,uint256 trustScore,uint256 githubScore,uint256 resumeScore,uint256 certScore,string tier,uint32 registeredAt';
     const resolverAddress = '0x0000000000000000000000000000000000000000'; // No resolver
     const revocable = true;
 
