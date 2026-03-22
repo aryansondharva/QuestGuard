@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Shield, QrCode, ArrowRight, ChevronRight, TrendingUp, Brain, Sparkles, BarChart3, Github, FileText } from 'lucide-react';
+import { Shield, QrCode, ArrowRight, ChevronRight, TrendingUp, Brain, Sparkles, BarChart3, Github, FileText, Wallet } from 'lucide-react';
 
 export default function HomePage() {
   return (
