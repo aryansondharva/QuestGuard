@@ -68,12 +68,44 @@ export default function SubmitPage() {
           </p>
         </div>
 
-        {/* Persona Selection */}
-        <div className="mb-12">
+        <div className="mb-14">
           <PersonaSelector
             selectedPersona={selectedPersona}
             onPersonaSelect={setSelectedPersona}
           />
+        </div>
+
+        {/* 📚 Help & Selection Guide */}
+        <div className="mb-10 grid grid-cols-1 md:grid-cols-2 gap-6 bg-white rounded-[2rem] border border-gray-100 p-8 shadow-sm">
+           <div>
+              <h3 className="text-lg font-black text-gray-900 mb-2 flex items-center gap-2">
+                 <FileText className="w-5 h-5 text-indigo-500" />
+                 Which signals should I use?
+              </h3>
+              <p className="text-sm text-gray-500 leading-relaxed">
+                 Combined analysis is recommended for the highest Trust Score. However, you can start with a single signal and add more later to "level up" your verified profile.
+              </p>
+           </div>
+           <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                 <div className="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600">
+                    <Github className="w-4 h-4" />
+                 </div>
+                 <p className="text-xs text-gray-600"><strong className="text-gray-900">GitHub:</strong> Best for showing coding consistency and community impact.</p>
+              </div>
+              <div className="flex items-center gap-3">
+                 <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
+                    <FileText className="w-4 h-4" />
+                 </div>
+                 <p className="text-xs text-gray-600"><strong className="text-gray-900">Resume:</strong> Best for verifying employment history and skill alignment.</p>
+              </div>
+              <div className="flex items-center gap-3">
+                 <div className="w-8 h-8 rounded-full bg-purple-50 flex items-center justify-center text-purple-600">
+                    <Award className="w-4 h-4" />
+                 </div>
+                 <p className="text-xs text-gray-600"><strong className="text-gray-900">Web3 Wallet:</strong> Best for proving long-term ecosystem participation.</p>
+              </div>
+           </div>
         </div>
 
         {/* Signal Cards */}
