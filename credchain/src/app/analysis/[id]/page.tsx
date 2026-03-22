@@ -356,31 +356,90 @@ export default function AnalysisResultPage() {
             </div>
           )}
 
-          {/* ══ Action Buttons ══ */}
-          <div className="no-print space-y-3">
-            {/* Row 1: Blockchain + QR */}
-            <div className="grid grid-cols-2 gap-3">
+          {/* ══ Action Buttons — icon-only compact row ══ */}
+          <div className="no-print">
+            <div className="flex items-center justify-center gap-3 flex-wrap">
+
+              {/* Claim on Blockchain */}
               <button
                 onClick={handleClaimScore}
                 disabled={isMinting || !!attestationUid}
-                className="flex items-center justify-center gap-2 px-5 py-4 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-200 transition-all duration-300 hover:-translate-y-0.5 disabled:opacity-70"
+                title={attestationUid ? 'Claimed on Blockchain ✓' : 'Claim on Blockchain'}
+                className="group relative flex items-center justify-center w-14 h-14 rounded-2xl text-white bg-gradient-to-br from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-200 transition-all duration-300 hover:-translate-y-1 hover:scale-110 disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:scale-100"
               >
-                {isMinting ? <><Loader2 className="w-5 h-5 animate-spin" />Minting...</>
-                 : attestationUid ? <><Wallet className="w-5 h-5" />Claimed ✓</>
-                 : <><Wallet className="w-5 h-5" />Claim on Blockchain</>}
+                {isMinting
+                  ? <Loader2 className="w-6 h-6 animate-spin" />
+                  : attestationUid
+                  ? <span className="text-xl">✓</span>
+                  : <Wallet className="w-6 h-6" />}
+                <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 text-[10px] font-semibold text-gray-500 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
+                  {attestationUid ? 'Claimed' : 'Blockchain'}
+                </span>
               </button>
+
+              {/* Generate QR */}
               <button
                 onClick={() => setShowQR(!showQR)}
-                className="flex items-center justify-center gap-2 px-5 py-4 rounded-xl text-sm font-semibold text-indigo-600 bg-white border-2 border-indigo-200 hover:bg-indigo-50 transition-all duration-300 hover:-translate-y-0.5"
+                title={showQR ? 'Hide QR Code' : 'Generate QR Code'}
+                className={`group relative flex items-center justify-center w-14 h-14 rounded-2xl transition-all duration-300 hover:-translate-y-1 hover:scale-110 border-2 ${
+                  showQR
+                    ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg shadow-indigo-200'
+                    : 'bg-white border-indigo-200 text-indigo-600 hover:bg-indigo-50'
+                }`}
               >
-                <QrCode className="w-5 h-5" />
-                {showQR ? 'Hide QR' : 'Generate QR'}
+                <QrCode className="w-6 h-6" />
+                <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 text-[10px] font-semibold text-gray-500 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
+                  {showQR ? 'Hide QR' : 'QR Code'}
+                </span>
               </button>
+
+              {/* Divider */}
+              <div className="w-px h-8 bg-gray-200 mx-1" />
+
+              {/* Copy Link */}
+              <button
+                onClick={handleShare}
+                title="Copy shareable link"
+                className="group relative flex items-center justify-center w-12 h-12 rounded-xl text-gray-600 bg-gray-50 hover:bg-gray-100 border border-gray-200 transition-all duration-300 hover:-translate-y-1 hover:scale-110"
+              >
+                <Share2 className="w-5 h-5" />
+                <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 text-[10px] font-semibold text-gray-500 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
+                  Copy Link
+                </span>
+              </button>
+
+              {/* Share on X */}
+              <button
+                onClick={handleShareTwitter}
+                title="Share on X (Twitter)"
+                className="group relative flex items-center justify-center w-12 h-12 rounded-xl text-white transition-all duration-300 hover:-translate-y-1 hover:scale-110 shadow-md"
+                style={{ background: 'linear-gradient(135deg,#000 0%,#1a1a2e 100%)' }}
+              >
+                <svg viewBox="0 0 24 24" className="w-4 h-4 fill-white" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.261 5.632L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+                <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 text-[10px] font-semibold text-gray-500 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
+                  Share on X
+                </span>
+              </button>
+
+              {/* Export PDF */}
+              <button
+                onClick={handleExportPDF}
+                title="Export Trust Certificate as PDF"
+                className="group relative flex items-center justify-center w-12 h-12 rounded-xl text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all duration-300 hover:-translate-y-1 hover:scale-110"
+              >
+                <Download className="w-5 h-5" />
+                <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 text-[10px] font-semibold text-gray-500 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
+                  Export PDF
+                </span>
+              </button>
+
             </div>
 
-            {/* Attestation success */}
+            {/* Attestation success card */}
             {attestationUid && (
-              <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-center animate-in fade-in slide-in-from-top-4">
+              <div className="mt-10 p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-center animate-in fade-in slide-in-from-top-4">
                 <p className="text-sm font-semibold text-emerald-800 mb-1">🎉 Score Minted on Ethereum Sepolia!</p>
                 <a
                   href={`https://sepolia.easscan.org/attestation/view/${attestationUid}`}
@@ -392,39 +451,9 @@ export default function AnalysisResultPage() {
               </div>
             )}
 
-            {/* Row 2: Copy | X | PDF */}
-            <div className="grid grid-cols-3 gap-3">
-              <button
-                onClick={handleShare}
-                className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium text-gray-600 bg-gray-50 hover:bg-gray-100 border border-gray-200 transition-all"
-              >
-                <Share2 className="w-4 h-4" />
-                Copy Link
-              </button>
-
-              <button
-                onClick={handleShareTwitter}
-                className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 shadow-md"
-                style={{ background: 'linear-gradient(135deg,#000 0%,#1a1a2e 100%)' }}
-              >
-                <svg viewBox="0 0 24 24" className="w-4 h-4 fill-white" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.261 5.632L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                </svg>
-                Share on X
-              </button>
-
-              <button
-                onClick={handleExportPDF}
-                className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all duration-300 hover:-translate-y-0.5"
-              >
-                <Download className="w-4 h-4" />
-                Export PDF
-              </button>
-            </div>
-
             {/* QR panel */}
             {showQR && (
-              <div className="mt-3">
+              <div className="mt-10">
                 <QRGenerator
                   url={attestationUid
                     ? `https://sepolia.easscan.org/attestation/view/${attestationUid}`
