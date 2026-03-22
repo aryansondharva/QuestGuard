@@ -8,6 +8,7 @@ const navLinks = [
   { href: '/', label: 'Home' },
   { href: '/submit', label: 'Analyze' },
   { href: '/dashboard', label: 'Dashboard' },
+  { href: '/employer/dashboard', label: 'Recruiter' },
   { href: '/scan', label: 'Scan QR' },
 ];
 
