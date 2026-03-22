@@ -23,8 +23,10 @@ export interface WalletAnalysisResult {
 
 export async function analyzeWallet(addressOrEns: string): Promise<WalletAnalysisResult | { error: string }> {
   try {
-    const rpcUrl = process.env.NEXT_PUBLIC_RPC_URL || "https://rpc.ankr.com/eth";
-    const provider = new ethers.providers.JsonRpcProvider(rpcUrl);
+    // For wallet analysis, we always want to use a reliable Mainnet node 
+    // to properly check history, ENS, and Mainnet ETH wealth metrics.
+    const rpcUrl = "https://ethereum-rpc.publicnode.com";
+    const provider = new ethers.providers.JsonRpcProvider(rpcUrl, 1);
 
     // Resolve ENS if it doesn't start with 0x
     let address = addressOrEns;
