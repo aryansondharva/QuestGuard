@@ -285,7 +285,7 @@ function generateSuggestions(m: GitHubMetrics): Suggestion[] {
   if (m.total_prs_recent < 3)
     suggestions.push({
       area: "Open Source Contributions",
-      tip: "Submit pull requests to 3-5 open source projects. PRs demonstrate collaboration, code review skills, and community engagement.",
+      tip: "Submit pull requests to 3-5 open source projects on GitHub. PRs show real-world collaboration, code review communication, and that you can ship code to production codebases — not just your own side projects.",
       impact: "high",
       score_boost: "+8 points",
     });
@@ -294,7 +294,7 @@ function generateSuggestions(m: GitHubMetrics): Suggestion[] {
     const pct = Math.round((1 - m.has_readme_ratio) * 100);
     suggestions.push({
       area: "Project Documentation",
-      tip: `Add descriptions and README files to your repositories — ${pct}% of your repos are missing them. Good documentation shows communication skills.`,
+      tip: `${pct}% of your repos are missing README files. Add a clear README to each project with what it does, how to run it, and screenshots. In 2026, hiring teams scan READMEs before looking at any code.`,
       impact: "medium",
       score_boost: "+5 points",
     });
@@ -303,7 +303,7 @@ function generateSuggestions(m: GitHubMetrics): Suggestion[] {
   if (m.language_count < 3)
     suggestions.push({
       area: "Language Diversity",
-      tip: "Learn and build projects in at least one more language. Employers value adaptability across technology stacks.",
+      tip: "You're currently working with fewer than 3 languages. Try picking up TypeScript, Python, or Rust — the most in-demand languages of 2026. Build one real project in each to prove you're not locked into a single stack.",
       impact: "medium",
       score_boost: "+4 points",
     });
@@ -311,7 +311,7 @@ function generateSuggestions(m: GitHubMetrics): Suggestion[] {
   if (m.avg_commits_per_week < 3)
     suggestions.push({
       area: "Commit Consistency",
-      tip: "Aim for regular commits (at least 3-5 per week). Consistent activity signals sustained engagement, not just hackathon bursts.",
+      tip: "Your commit frequency is below 3 per week. Investors and recruiters check GitHub graphs — a flat activity chart raises red flags. Aim for daily or every-other-day commits, even small refactors count.",
       impact: "high",
       score_boost: "+7 points",
     });
@@ -319,7 +319,7 @@ function generateSuggestions(m: GitHubMetrics): Suggestion[] {
   if (m.external_prs === 0)
     suggestions.push({
       area: "Community Engagement",
-      tip: "Contribute to repositories outside your own. Even fixing typos or improving docs in popular projects shows initiative.",
+      tip: "You haven't made contributions to external repositories yet. Start simple — fix a typo in a popular project's docs, improve an error message, or add a missing example. Maintainers notice and it appears on your profile permanently.",
       impact: "medium",
       score_boost: "+5 points",
     });
@@ -327,7 +327,7 @@ function generateSuggestions(m: GitHubMetrics): Suggestion[] {
   if (!m.bio_present)
     suggestions.push({
       area: "Profile Completeness",
-      tip: "Add a bio to your GitHub profile. Include your role, interests, and what you're building. First impressions matter.",
+      tip: "Your GitHub profile has no bio. Add 1-2 sentences: your current role (or 'Building in public'), your main tech stack, and what you're excited about in 2026 (AI, Web3, infra). Visitors decide in 5 seconds if you're worth following.",
       impact: "low",
       score_boost: "+2 points",
     });
@@ -335,15 +335,15 @@ function generateSuggestions(m: GitHubMetrics): Suggestion[] {
   if (m.total_issues_recent < 2)
     suggestions.push({
       area: "Issue Participation",
-      tip: "Engage in issue discussions — report bugs, suggest features, or help triage. Shows you can communicate technical problems.",
+      tip: "Engage in issue discussions on popular repos. Reproduce a bug and describe it clearly, or help answer a question a newcomer posted. This signals you can communicate technical problems — a skill senior engineers consistently rate as critical.",
       impact: "low",
       score_boost: "+3 points",
     });
 
   if (m.total_stars < 5 && m.owned_repos >= 5)
     suggestions.push({
-      area: "Project Quality",
-      tip: "Focus on building 2-3 high-quality projects instead of many small ones. Add READMEs with screenshots, demos, and clear setup instructions to attract stars.",
+      area: "Project Quality vs. Quantity",
+      tip: "You have many repos but few stars. Pick your 2 best projects, delete or archive the rest, and invest a weekend polishing each one: add a live demo link, a Loom walkthrough video, and a badges section in the README. Quality beats quantity in 2026.",
       impact: "high",
       score_boost: "+6 points",
     });
