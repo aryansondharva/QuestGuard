@@ -358,16 +358,23 @@ export default function CombinedSubmitPage() {
                   </p>
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={!canSubmit}
-                  className="w-full flex items-center justify-center gap-2 px-6 py-4 rounded-xl text-base font-bold text-white bg-gradient-to-r from-violet-600 via-indigo-600 to-blue-600 hover:from-violet-700 hover:via-indigo-700 hover:to-blue-700 shadow-xl shadow-indigo-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 hover:-translate-y-0.5"
-                >
+            <button
+              type="submit"
+              disabled={loading || wordCount < 20 || !username.trim()}
+              className="w-full mt-8 flex items-center justify-center gap-2 px-6 py-4 rounded-xl text-base font-bold text-white bg-gradient-to-r from-indigo-600 to-indigo-800 hover:from-indigo-700 hover:to-indigo-900 shadow-xl shadow-indigo-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 hover:-translate-y-0.5"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Analyzing Both Signals...
+                </>
+              ) : (
+                <>
                   <Search className="w-5 h-5" />
-                  Analyze Everything Now
-                </button>
-              </>
-            )}
+                  Analyze Everything
+                </>
+              )}
+            </button>
           </form>
         ) : (
           /* Loading State */

@@ -34,30 +34,33 @@ We don't just score you — we help you improve. After analysis, QuestGuard prov
 
 ---
 
-## 🏗️ Architecture
+## 🏗️ Architecture & Orchestration
+
+QuestGuard uses an agentic architecture orchestrated by **n8n**. When a candidate submits their signals, multiple specialized AI agents fire in parallel to analyze, cross-reference, and verify claims.
 
 ```mermaid
 graph TD
-    A[User] -->|Submit GitHub/Resume| B[QuestGuard Frontend<br/>Next.js 15]
-    B --> C{AI Pipeline<br/>n8n / FastAPI}
+    User((Candidate)) -->|GitHub / Resume| Web[Next.js Frontend]
+    Web -->|POST /api/analyze| Orchestrator{n8n Orchestrator}
     
-    C -->|API Analysis| D[GitHub Agent]
-    C -->|NLP Analysis| E[Resume Agent]
-    C -->|OCR Verification| F[Certificate Agent]
+    subgraph AI Agents
+        Orchestrator -->|GH API| GH[GitHub Agent]
+        Orchestrator -->|NLP| RS[Resume Agent]
+        Orchestrator -->|OCR| CT[Cert Agent]
+    end
     
-    D --> G[Trust Score Engine]
-    E --> G
-    F --> G
+    GH -->|Activity Data| Aggregator[Trust Engine]
+    RS -->|Timeline Data| Aggregator
+    CT -->|Credential Data| Aggregator
     
-    G -->|Weighted Math| H[Final Trust Score 0-100]
-    G -->|Rule-based matching| I[Improvement Suggestions]
+    Aggregator -->|Compute| Score[Final Trust Score]
+    Aggregator -->|Actionable| Tips[Improvement Tips]
     
-    H --> J[(Database)]
-    I --> J
+    Score -->|Persist| DB[(Supabase)]
+    Score -->|Anchor| EAS[EAS Sepolia]
     
-    H --> K[EAS Attestation<br/>Sepolia]
-    K --> L[QR Code Generator]
-    L --> M[Offline Verify<br/>Employer Phone]
+    EAS -->|UID| QR[QR Generator]
+    QR -->|Scan| VerifyApp[Offline Verifier]
 ```
 
 ## 🛠️ Tech Stack
@@ -162,8 +165,8 @@ Built during **DotSlash 9.0 Hackathon — March 2026** at SVNIT.
 | Name | Role |
 |------|------|
 | **Abid** | AI Engineer & Architect |
-| **Ayush** | Frontend Lead |
-| **Person 2** | Blockchain Engineer |
+| **Ayush** | Blockchain Engineer/architech |
+| **Person 2** | Frontend Lead |
 | **Person 4** | Data, Documentation & Integrations |
 
 ---

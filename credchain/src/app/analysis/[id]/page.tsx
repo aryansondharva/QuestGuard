@@ -21,6 +21,8 @@ import dynamic from 'next/dynamic';
 // Dynamically import confetti (client-only, no SSR)
 const ReactConfetti = dynamic(() => import('react-confetti'), { ssr: false });
 
+import Skeleton from '@/components/Skeleton';
+
 export default function AnalysisResultPage() {
   const params = useParams();
   const id = params.id as string;
@@ -126,10 +128,29 @@ export default function AnalysisResultPage() {
   if (loading) {
     return (
       <div className="min-h-screen py-12 sm:py-20">
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 text-center">
-          <div className="bg-white rounded-2xl shadow-md border border-gray-100 p-12">
-            <Loader2 className="w-12 h-12 text-indigo-500 animate-spin mx-auto mb-4" />
-            <h2 className="text-lg font-bold text-gray-900">Loading Analysis...</h2>
+        <div className="max-w-2xl mx-auto px-4 sm:px-6">
+          <Skeleton className="h-4 w-24 mb-6" /> {/* Back link */}
+          
+          <div className="bg-white rounded-3xl shadow-xl border border-gray-100 p-8 sm:p-10 mb-6">
+            <div className="flex flex-col items-center">
+              <Skeleton className="h-6 w-32 rounded-full mb-6" /> {/* Badge */}
+              <Skeleton className="h-48 w-48 rounded-full mb-4" /> {/* Circle */}
+              <Skeleton className="h-8 w-40 mb-2" /> {/* Tier text */}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl shadow-md border border-gray-100 p-6 mb-6">
+            <Skeleton className="h-4 w-32 mb-5" />
+            <div className="space-y-4">
+              <Skeleton className="h-12 w-full rounded-xl" />
+              <Skeleton className="h-12 w-full rounded-xl" />
+              <Skeleton className="h-12 w-full rounded-xl" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 mb-6">
+            <Skeleton className="h-14 rounded-xl" />
+            <Skeleton className="h-14 rounded-xl" />
           </div>
         </div>
       </div>
