@@ -221,17 +221,36 @@ export async function getAnalysis(id: string): Promise<TrustScoreResponse | null
 
 export function storeAnalysis(data: TrustScoreResponse): void {
   if (typeof window !== "undefined") {
+    // Save the full analysis object
     localStorage.setItem(`questguard_analysis_${data.analysis_id}`, JSON.stringify(data));
 
+    // Derive a display name: github username → ENS → wallet address → fallback
+    const ghUser    = (data.breakdown.github?.metrics?.username || data.breakdown.github?.metrics?.login) as string | undefined;
+    const ensName   = data.breakdown.wallet?.metrics?.ens_name as string | undefined;
+    const walletAddr= data.breakdown.wallet?.metrics?.address as string | undefined;
+    const displayName = (data as any).name
+      || ensName
+      || ghUser
+      || (walletAddr ? `${walletAddr.slice(0, 6)}…${walletAddr.slice(-4)}` : 'Anonymous');
+
+    // Determine which signals were provided
+    const signals = Object.keys(data.breakdown).filter((k) => !!(data.breakdown as any)[k]);
+
     const list = JSON.parse(localStorage.getItem("questguard_analyses") || "[]");
-    list.unshift({
-      id: data.analysis_id,
-      trust_score: data.trust_score,
-      tier: data.tier,
+
+    // Avoid duplicate IDs
+    const deduped = list.filter((x: any) => x.id !== data.analysis_id);
+    deduped.unshift({
+      id:           data.analysis_id,
+      name:         displayName,
+      trust_score:  data.trust_score,
+      tier:         data.tier,
+      persona_type: data.persona_type || null,
+      signals,
       type: data.breakdown.github ? "github" : data.breakdown.resume ? "resume" : data.breakdown.wallet ? "wallet" : "certificate",
       created_at: new Date().toISOString(),
     });
-    localStorage.setItem("questguard_analyses", JSON.stringify(list));
+    localStorage.setItem("questguard_analyses", JSON.stringify(deduped));
   }
 }
 
