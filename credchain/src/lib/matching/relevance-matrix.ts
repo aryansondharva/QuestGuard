@@ -479,7 +479,7 @@ export function computeRelevanceMatrix(input: RelevanceMatrixInput): RelevanceMa
     const targetRoleAspiration = desiredRole && job.title.toLowerCase().includes(desiredRole.toLowerCase()) ? 100 : roleMatch;
     const careerDirection = clamp(roleMatch * 0.65 + domainMatch * 0.35);
     const companyStageFit = preferredStages.length
-      ? preferredStages.includes(job.company_stage)
+      ? preferredStages.some((stage) => stage === job.company_stage)
         ? 100
         : job.company_stage === "unknown"
           ? 50
@@ -528,7 +528,7 @@ export function computeRelevanceMatrix(input: RelevanceMatrixInput): RelevanceMa
     const aspirationalFitScore = clamp((targetRoleAspiration * 0.4) + (careerDirection * 0.28) + (motivationAlignment * 0.2) + (companyStageFit * 0.12));
     const constraintFitScore = clamp((locationFit * 0.3) + (compensationFit * 0.3) + (cultureFit * 0.15) + (availabilityFit * 0.25));
 
-    const scoreBreakdown = firstJob
+    const scoreBreakdown: Record<string, number> = firstJob
       ? {
           skills_from_resume: skillMatch,
           projects_relevance: projectsRelevance,

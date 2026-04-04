@@ -55,6 +55,29 @@ export interface Suggestion {
   score_boost: string;
 }
 
+export interface CareerIntelligenceResponse {
+  triggers: string[];
+  frustrations: string[];
+  preferences: {
+    speed: string;
+    ownership: string;
+    structure: string;
+    work_hours: string;
+  };
+  risk_appetite: string;
+  growth_goal: string;
+}
+
+export interface BehavioralAnalysisResponse {
+  true_work_style: {
+    speed_preference: "fast" | "medium" | "slow";
+    structure_preference: "structured" | "unstructured";
+    ownership_level: "high" | "medium" | "low";
+  };
+  contradictions: string[];
+  confidence_score: number;
+}
+
 // ─── Tier Logic ────────────────────────────────────────────────────
 
 export function getTier(score: number): "Exceptional" | "Strong" | "Average" | "Weak" {
@@ -140,6 +163,36 @@ export async function analyzeCombined(username: string, resumeText: string, name
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: "Request failed" }));
     throw new Error(err.error || `Combined analysis failed (${res.status})`);
+  }
+
+  return res.json();
+}
+
+export async function analyzeCareerIntelligence(text: string): Promise<CareerIntelligenceResponse> {
+  const res = await fetch("/api/career-intelligence", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(err.error || `Career intelligence extraction failed (${res.status})`);
+  }
+
+  return res.json();
+}
+
+export async function analyzeBehavioralTraits(signals: CareerIntelligenceResponse): Promise<BehavioralAnalysisResponse> {
+  const res = await fetch("/api/behavioral-analysis", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ signals }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(err.error || `Behavioral analysis failed (${res.status})`);
   }
 
   return res.json();
