@@ -192,3 +192,97 @@ export function getStoredAnalyses(): { id: string; trust_score: number; tier: st
   }
   return [];
 }
+
+// ─── Recruiter-Candidate Matching ─────────────────────────────────
+
+export interface CandidateMatchRequest {
+  candidate_name?: string;
+  resume_text: string;
+  chat_summary: string;
+  top_k?: number;
+  jobs?: Array<Record<string, unknown>>;
+  candidate_profile?: {
+    college?: string;
+    gpa?: number | string;
+    projects?: Array<{
+      title?: string;
+      summary?: string;
+      skills?: string[];
+    }>;
+    skills?: string[];
+  };
+  candidate_preferences?: {
+    first_job?: boolean;
+    desired_role?: string;
+    reasons?: string[];
+    preferred_company_stage?: string[];
+    locations?: string[];
+    current_salary_bracket?: string;
+    desired_salary_increase?: string;
+    remote_ok?: boolean;
+    culture_preferences?: string[];
+    availability?: string;
+  };
+}
+
+export interface CandidateMatchResponse {
+  analysis_type: "bfsi_relevance_matrix";
+  analysis_id: string;
+  analyzed_at: string;
+  candidate_summary: {
+    name: string;
+    first_job: boolean;
+    desired_role: string;
+    skills: string[];
+    best_segments: string[];
+    role_families: string[];
+    college?: string;
+    gpa_score?: number | null;
+  };
+  recruiter_summary: {
+    jobs_received: number;
+    jobs_ranked: number;
+    scoring_mode: "first_job" | "job_change";
+  };
+  top_matches: Array<{
+    job_id: string;
+    title: string;
+    company: string;
+    location: string;
+    segment: string;
+    role_family: string;
+    company_stage: string;
+    source: string;
+    apply_url: string;
+    match_score: number;
+    current_fit_score: number;
+    aspirational_fit_score: number;
+    constraint_fit_score: number;
+    recommendation: "Strong Fit" | "Growth Fit" | "Stretch Fit" | "Low Fit";
+    why_matched: string[];
+    missing_skills: string[];
+    risk_flags: string[];
+    score_breakdown: Record<string, number>;
+  }>;
+  matrix_profile: {
+    current_fit_weight: number;
+    aspirational_fit_weight: number;
+    constraint_fit_weight: number;
+    risk_penalty_max: number;
+  };
+}
+
+export async function analyzeCandidateMatch(payload: CandidateMatchRequest): Promise<CandidateMatchResponse> {
+  const res = await fetch("/api/match", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(err.error || `Candidate-job match failed (${res.status})`);
+  }
+
+  return res.json();
+}

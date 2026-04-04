@@ -1,5 +1,5 @@
 {
-  "name": "QuestGuard — Multi-Agent Trust Score Pipeline",
+  "name": "QuestGuard — BFSI Job Match Pipeline",
   "nodes": [
     {
       "parameters": {
@@ -8,249 +8,297 @@
         "responseMode": "responseNode",
         "options": {}
       },
-      "id": "a1",
+      "id": "93aab927-117c-4716-97b8-1b14d2287b57",
       "name": "1. Webhook Trigger",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [100, 600]
+      "position": [
+        2520,
+        640
+      ],
+      "webhookId": "d383455c-f8fd-4004-8fc8-8a299391e1f1"
     },
     {
       "parameters": {
-        "jsCode": "const body = $json.body || $json;\nconst signals = [];\nif (body.github_username && body.github_username.trim()) signals.push('github');\nif (body.resume_text && body.resume_text.trim().length > 30) signals.push('resume');\nif (body.linkedin_text && body.linkedin_text.trim().length > 30) signals.push('linkedin');\nif (body.certificate_text && body.certificate_text.trim().length > 10) signals.push('certificate');\nif (signals.length === 0) throw new Error('Provide at least one: github_username, resume_text, linkedin_text, or certificate_text');\nreturn [{ json: { ...body, active_signals: signals, signal_count: signals.length, started_at: new Date().toISOString() } }];"
+        "jsCode": "const body = $json.body || $json;\n\nconst toArray = (value) => {\n  if (Array.isArray(value)) return value;\n  if (typeof value === 'string' && value.trim()) {\n    try {\n      const parsed = JSON.parse(value);\n      return Array.isArray(parsed) ? parsed : [];\n    } catch {\n      return [];\n    }\n  }\n  return [];\n};\n\nconst normalizeText = (value) => typeof value === 'string' ? value.trim() : '';\nconst normalizeList = (value) => Array.isArray(value)\n  ? value.map((item) => String(item).trim().toLowerCase()).filter(Boolean)\n  : [];\n\nconst jobsRaw = (() => {\n  const direct = toArray(body.jobs);\n  if (direct.length) return direct;\n  const feed = toArray(body.job_feed);\n  if (feed.length) return feed;\n  return [];\n})();\n\nconst structuredSkills = (() => {\n  if (Array.isArray(body.candidate_skills)) return body.candidate_skills;\n  if (Array.isArray(body.candidate_profile?.skills)) return body.candidate_profile.skills;\n  return [];\n})();\n\nconst targetSegments = normalizeList(body.target_segments);\nconst finalSegments = targetSegments.length ? targetSegments : ['banking', 'financial_services', 'insurance'];\nconst topK = Math.max(1, Math.min(Number(body.top_k || body.limit || 10) || 10, 20));\n\nconst candidateText = [\n  normalizeText(body.resume_text),\n  normalizeText(body.linkedin_text),\n  normalizeText(body.chat_summary),\n  normalizeText(body.candidate_summary),\n  normalizeText(body.candidate_profile?.summary),\n  normalizeText(body.candidate_profile?.headline),\n].filter(Boolean).join('\\n\\n');\n\nif (!jobsRaw.length) {\n  throw new Error('Provide a non-empty jobs array or job_feed array.');\n}\n\nif (!candidateText && structuredSkills.length === 0) {\n  throw new Error('Provide resume_text, linkedin_text, chat_summary, or candidate_profile.skills.');\n}\n\nreturn [{\n  json: {\n    payload_type: 'request',\n    candidate_name: normalizeText(body.candidate_name || body.name) || 'Candidate',\n    candidate_text: candidateText,\n    jobs_raw: jobsRaw,\n    candidate_preferences: body.candidate_preferences || {},\n    candidate_profile: body.candidate_profile || {},\n    chat_profile: body.chat_profile || {},\n    structured_skills: structuredSkills.map((item) => String(item).trim().toLowerCase()).filter(Boolean),\n    target_segments: finalSegments,\n    top_k: topK,\n    requested_at: new Date().toISOString(),\n    source_summary: {\n      jobs_received: jobsRaw.length,\n      candidate_text_present: Boolean(candidateText),\n      structured_skill_count: structuredSkills.length,\n      has_candidate_profile: Boolean(body.candidate_profile),\n      has_chat_profile: Boolean(body.chat_profile),\n    },\n  },\n}];"
       },
-      "id": "a2",
-      "name": "2. Input Validator & Router",
+      "id": "9006c623-1939-48fd-b6f1-755d1048d86c",
+      "name": "2. Candidate + Jobs Validator",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [350, 600]
-    },
-
-    {
-      "parameters": {
-        "method": "GET",
-        "url": "=https://api.github.com/users/{{ $json.github_username.trim() }}",
-        "sendHeaders": true,
-        "headerParameters": { "parameters": [{ "name": "User-Agent", "value": "QuestGuard-n8n" }, { "name": "Accept", "value": "application/vnd.github.v3+json" }] },
-        "options": { "timeout": 15000 }
-      },
-      "id": "b1",
-      "name": "3a. Fetch GitHub User",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [650, 150],
-      "continueOnFail": true
+      "position": [
+        2780,
+        640
+      ]
     },
     {
       "parameters": {
-        "method": "GET",
-        "url": "=https://api.github.com/users/{{ $('2. Input Validator & Router').item.json.github_username.trim() }}/repos?per_page=100&sort=updated",
-        "sendHeaders": true,
-        "headerParameters": { "parameters": [{ "name": "User-Agent", "value": "QuestGuard-n8n" }, { "name": "Accept", "value": "application/vnd.github.v3+json" }] },
-        "options": { "timeout": 15000 }
+        "jsCode": "const request = $('2. Candidate + Jobs Validator').item.json;\nconst clean = (request.candidate_text || '')\n  .replace(/\\r\\n/g, '\\n')\n  .replace(/\\t/g, ' ')\n  .replace(/ {2,}/g, ' ')\n  .trim();\nconst lines = clean.split('\\n').map((line) => line.trim()).filter(Boolean);\nconst lower = clean.toLowerCase();\nconst words = clean ? clean.split(/\\s+/).length : 0;\n\nconst cityPatterns = {\n  mumbai: /\\bmumbai\\b/,\n  bengaluru: /\\bbengaluru\\b|\\bbangalore\\b/,\n  pune: /\\bpune\\b/,\n  delhi_ncr: /\\bdelhi\\b|\\bgurugram\\b|\\bgurgaon\\b|\\bnoida\\b/,\n  hyderabad: /\\bhyderabad\\b/,\n  chennai: /\\bchennai\\b/,\n  kolkata: /\\bkolkata\\b/,\n  ahmedabad: /\\bahmedabad\\b/,\n  remote: /\\bremote\\b|\\bwork from home\\b/,\n};\n\nconst locationHints = Object.entries(cityPatterns)\n  .filter(([, pattern]) => pattern.test(lower))\n  .map(([city]) => city);\n\nreturn [{\n  json: {\n    payload_type: 'candidate_text',\n    candidate_name: request.candidate_name,\n    clean_text: clean,\n    lower,\n    lines,\n    words,\n    structured_skills: request.structured_skills || [],\n    location_hints: locationHints,\n    candidate_preferences: request.candidate_preferences,\n    chat_profile: request.chat_profile,\n    candidate_profile: request.candidate_profile,\n    target_segments: request.target_segments,\n    top_k: request.top_k,\n  },\n}];"
       },
-      "id": "b2",
-      "name": "3b. Fetch GitHub Repos",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [650, 320],
-      "continueOnFail": true
+      "id": "e0f5b3bf-f383-4cb7-80a2-8dfb467f4781",
+      "name": "3a. Candidate Text Preprocessor",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3060,
+        384
+      ]
     },
     {
       "parameters": {
-        "method": "GET",
-        "url": "=https://api.github.com/users/{{ $('2. Input Validator & Router').item.json.github_username.trim() }}/events/public?per_page=100",
-        "sendHeaders": true,
-        "headerParameters": { "parameters": [{ "name": "User-Agent", "value": "QuestGuard-n8n" }, { "name": "Accept", "value": "application/vnd.github.v3+json" }] },
-        "options": { "timeout": 15000 }
+        "jsCode": "const data = $json;\nconst text = data.clean_text || '';\nconst lower = data.lower || '';\n\nconst extractMatches = (list) => list.filter((item) => lower.includes(item));\nconst unique = (items) => [...new Set(items.filter(Boolean))];\n\nconst SKILLS = [\n  'sql', 'python', 'excel', 'power bi', 'tableau', 'pandas', 'numpy', 'machine learning',\n  'financial modeling', 'valuation', 'accounting', 'gaap', 'ifrs', 'credit analysis', 'credit risk',\n  'risk management', 'market risk', 'operational risk', 'fraud detection', 'aml', 'kyc', 'compliance',\n  'regulatory reporting', 'loan underwriting', 'loan origination', 'collections', 'reconciliation',\n  'payments', 'upi', 'cards', 'lending', 'retail banking', 'corporate banking', 'treasury',\n  'trade finance', 'wealth management', 'portfolio management', 'investment banking', 'capital markets',\n  'insurance underwriting', 'claims processing', 'actuarial', 'policy servicing', 'salesforce', 'sap',\n  'crm', 'customer onboarding', 'relationship management', 'product management', 'data analysis',\n  'java', 'javascript', 'typescript', 'react', 'node.js', 'aws', 'docker', 'api', 'microservices'\n];\n\nconst ROLE_MAP = {\n  software_engineering: ['software engineer', 'backend engineer', 'frontend engineer', 'full stack', 'developer', 'sde'],\n  data_ai: ['data analyst', 'data scientist', 'ml engineer', 'analytics', 'business analyst', 'bi analyst'],\n  product: ['product manager', 'product analyst', 'program manager'],\n  finance_analytics: ['financial analyst', 'fp&a', 'investment analyst', 'credit analyst', 'treasury analyst'],\n  risk_compliance: ['risk analyst', 'risk manager', 'compliance', 'aml', 'kyc', 'fraud analyst', 'audit'],\n  operations: ['operations', 'back office', 'loan operations', 'payment operations', 'reconciliation'],\n  sales_relationship: ['relationship manager', 'sales', 'business development', 'rm', 'inside sales'],\n  insurance_ops: ['underwriter', 'claims', 'actuarial', 'insurance operations', 'policy servicing']\n};\n\nconst SEGMENT_KEYWORDS = {\n  banking: ['bank', 'banking', 'retail banking', 'corporate banking', 'branch', 'casa', 'loan', 'credit'],\n  financial_services: ['fintech', 'financial services', 'payments', 'lending', 'wealth', 'brokerage', 'nbfc', 'capital markets'],\n  insurance: ['insurance', 'underwriting', 'claims', 'actuarial', 'policy', 'insurtech'],\n};\n\nconst skills = unique([...extractMatches(SKILLS), ...(data.structured_skills || [])]);\nconst roleFamilies = unique(Object.entries(ROLE_MAP)\n  .filter(([, keywords]) => keywords.some((keyword) => lower.includes(keyword)))\n  .map(([family]) => family));\n\nconst segmentScores = Object.fromEntries(\n  Object.entries(SEGMENT_KEYWORDS).map(([segment, keywords]) => {\n    const hits = keywords.filter((keyword) => lower.includes(keyword)).length;\n    return [segment, Math.min(hits * 20, 100)];\n  })\n);\n\nconst years = [...new Set((text.match(/\\b(?:19|20)\\d{2}\\b/g) || []).map(Number))].sort((a, b) => a - b);\nconst yearsExperience = years.length >= 2\n  ? Math.max(0, Math.min(new Date().getFullYear(), years[years.length - 1]) - years[0])\n  : 0;\n\nconst educationSignals = unique((text.match(/\\b(b\\.tech|m\\.tech|mba|bba|bcom|mcom|bsc|msc|ca|cfa|frm|actuarial|finance|economics|commerce|statistics)\\b/gi) || [])\n  .map((item) => item.toLowerCase()));\n\nconst fresher = /\\bfresher\\b|\\bentry level\\b|\\bgraduate\\b|\\bintern\\b|\\bstudent\\b/.test(lower);\n\nreturn [{\n  json: {\n    payload_type: 'candidate_entities',\n    candidate_name: data.candidate_name,\n    clean_text: text,\n    words: data.words,\n    skills,\n    role_families: roleFamilies,\n    segment_scores: segmentScores,\n    years_experience: yearsExperience,\n    education_signals: educationSignals,\n    fresher,\n    location_hints: data.location_hints || [],\n    candidate_preferences: data.candidate_preferences || {},\n    chat_profile: data.chat_profile || {},\n    candidate_profile: data.candidate_profile || {},\n    target_segments: data.target_segments,\n    top_k: data.top_k,\n  },\n}];"
       },
-      "id": "b3",
-      "name": "3c. Fetch GitHub Events",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [650, 490],
-      "continueOnFail": true
+      "id": "3b3ef9a9-e455-4637-a0da-d5468c78019e",
+      "name": "4a. Candidate Profile Extractor",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3340,
+        384
+      ]
     },
     {
-      "parameters": { "mode": "combine", "combineBy": "combineAll", "options": {} },
-      "id": "b4",
-      "name": "4a. Merge GitHub Data",
+      "parameters": {
+        "jsCode": "const data = $json;\n\nconst technicalSkills = ['sql', 'python', 'power bi', 'tableau', 'machine learning', 'java', 'javascript', 'typescript', 'react', 'node.js', 'aws', 'api', 'microservices'];\nconst businessSkills = ['financial modeling', 'valuation', 'credit analysis', 'credit risk', 'risk management', 'aml', 'kyc', 'compliance', 'regulatory reporting', 'loan underwriting', 'payments', 'lending', 'wealth management', 'investment banking', 'capital markets', 'insurance underwriting', 'claims processing', 'actuarial', 'relationship management'];\n\nconst technicalDepth = Math.min(100, data.skills.filter((skill) => technicalSkills.includes(skill)).length * 12);\nconst businessDepth = Math.min(100, data.skills.filter((skill) => businessSkills.includes(skill)).length * 10);\nconst segmentValues = Object.values(data.segment_scores || {});\nconst segmentStrength = segmentValues.length ? Math.max(...segmentValues) : 0;\nconst roleCoverage = Math.min(100, (data.role_families || []).length * 20);\nconst experienceContribution = data.fresher ? 45 : Math.min(100, 35 + data.years_experience * 10);\nconst educationBoost = Math.min(20, (data.education_signals || []).length * 5);\n\nconst readinessScore = Math.min(\n  100,\n  Math.round(segmentStrength * 0.3 + businessDepth * 0.25 + technicalDepth * 0.15 + roleCoverage * 0.15 + experienceContribution * 0.15 + educationBoost)\n);\n\nconst bestSegments = Object.entries(data.segment_scores || {})\n  .filter(([, score]) => score > 0)\n  .sort((a, b) => b[1] - a[1])\n  .map(([segment]) => segment)\n  .slice(0, 3);\n\nconst suggestions = [];\nif (!bestSegments.length) suggestions.push('Add BFSI keywords such as lending, payments, risk, compliance, claims, or underwriting.');\nif (!(data.role_families || []).length) suggestions.push('State your target role clearly: analyst, operations, product, risk, sales, or software.');\nif (!data.fresher && data.years_experience < 2) suggestions.push('Show stronger business impact with quantifiable achievements and ownership metrics.');\nif (data.fresher) suggestions.push('Prioritize entry-level analyst, operations, trainee, and associate roles across BFSI companies.');\n\nlet experienceLevel = 'entry';\nif (!data.fresher && data.years_experience >= 6) experienceLevel = 'senior';\nelse if (!data.fresher && data.years_experience >= 3) experienceLevel = 'mid';\n\nreturn [{\n  json: {\n    payload_type: 'candidate_profile',\n    candidate_name: data.candidate_name,\n    skills: data.skills,\n    role_families: data.role_families,\n    segment_scores: data.segment_scores,\n    best_segments: bestSegments,\n    years_experience: data.years_experience,\n    experience_level: experienceLevel,\n    fresher: data.fresher,\n    education_signals: data.education_signals,\n    location_hints: data.location_hints,\n    technical_depth: technicalDepth,\n    business_depth: businessDepth,\n    readiness_score: readinessScore,\n    suggestions,\n    target_segments: data.target_segments,\n    top_k: data.top_k,\n  },\n}];"
+      },
+      "id": "0db79d11-0d70-4b46-9f51-6ec6bbf7426f",
+      "name": "5a. Candidate BFSI Readiness",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3620,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const request = $('2. Candidate + Jobs Validator').item.json;\nconst jobs = (request.jobs_raw || []).map((job, index) => ({\n  job_id: String(job.id || job.job_id || job.req_id || job.url || index + 1),\n  title: String(job.title || job.job_title || '').trim(),\n  company: String(job.company || job.company_name || job.organization || '').trim(),\n  location: String(job.location || job.city || job.work_location || '').trim(),\n  description: String(job.description || job.jd || job.summary || job.requirements || '').trim(),\n  skills: Array.isArray(job.skills) ? job.skills.map((skill) => String(skill).trim().toLowerCase()).filter(Boolean) : [],\n  source: String(job.source || job.platform || '').trim() || 'job_feed',\n  apply_url: String(job.apply_url || job.url || job.link || '').trim(),\n  employment_type: String(job.employment_type || job.type || '').trim(),\n  experience_min: Number(job.experience_min ?? job.min_experience ?? job.min_years ?? job.minYears),\n  experience_max: Number(job.experience_max ?? job.max_experience ?? job.max_years ?? job.maxYears),\n  raw: job,\n})).filter((job) => job.title || job.description);\n\nreturn [{\n  json: {\n    payload_type: 'jobs_raw',\n    jobs,\n    target_segments: request.target_segments,\n    top_k: request.top_k,\n  },\n}];"
+      },
+      "id": "9d99d952-3e1b-4b46-b8f1-cb47ccf72d5c",
+      "name": "3b. Jobs Feed Preprocessor",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3060,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $json;\nconst targetSegments = data.target_segments || ['banking', 'financial_services', 'insurance'];\n\nconst SEGMENT_KEYWORDS = {\n  banking: ['bank', 'banking', 'retail banking', 'corporate banking', 'branch', 'credit', 'loan', 'trade finance', 'casa', 'treasury'],\n  financial_services: ['fintech', 'financial services', 'payments', 'upi', 'cards', 'lending', 'wealth', 'brokerage', 'nbfc', 'capital markets'],\n  insurance: ['insurance', 'insurtech', 'underwriting', 'claims', 'actuarial', 'policy', 'bancassurance'],\n};\n\nconst ROLE_MAP = {\n  software_engineering: ['software engineer', 'backend', 'frontend', 'full stack', 'developer', 'sde'],\n  data_ai: ['data analyst', 'data scientist', 'analytics', 'business intelligence', 'bi analyst', 'ml engineer'],\n  product: ['product manager', 'product analyst', 'program manager'],\n  finance_analytics: ['financial analyst', 'credit analyst', 'investment analyst', 'treasury analyst'],\n  risk_compliance: ['risk', 'compliance', 'aml', 'kyc', 'fraud', 'audit'],\n  operations: ['operations', 'back office', 'loan operations', 'reconciliation', 'payment operations'],\n  sales_relationship: ['relationship manager', 'sales', 'business development', 'rm'],\n  insurance_ops: ['underwriter', 'claims', 'actuarial', 'policy servicing']\n};\n\nconst SKILLS = [\n  'sql', 'python', 'excel', 'power bi', 'tableau', 'financial modeling', 'valuation', 'credit analysis', 'credit risk',\n  'risk management', 'aml', 'kyc', 'compliance', 'regulatory reporting', 'loan underwriting', 'collections',\n  'reconciliation', 'payments', 'upi', 'cards', 'lending', 'retail banking', 'corporate banking', 'treasury',\n  'trade finance', 'wealth management', 'investment banking', 'capital markets', 'insurance underwriting',\n  'claims processing', 'actuarial', 'relationship management', 'salesforce', 'sap', 'crm', 'java', 'javascript',\n  'typescript', 'react', 'node.js', 'aws', 'api', 'microservices'\n];\n\nconst parseExperience = (job, text) => {\n  const rangeMatch = text.match(/(\\d+)\\s*[-to]{1,3}\\s*(\\d+)\\s*(?:years|yrs)/i);\n  if (rangeMatch) {\n    return { min: Number(rangeMatch[1]), max: Number(rangeMatch[2]) };\n  }\n  const singleMatch = text.match(/(\\d+)\\+?\\s*(?:years|yrs)/i);\n  const min = Number.isFinite(job.experience_min) ? job.experience_min : singleMatch ? Number(singleMatch[1]) : 0;\n  const max = Number.isFinite(job.experience_max) ? job.experience_max : (singleMatch ? Number(singleMatch[1]) + 2 : min + 2);\n  return { min, max };\n};\n\nconst jobs = (data.jobs || []).map((job) => {\n  const text = [job.title, job.company, job.location, job.description, job.skills.join(' ')].filter(Boolean).join(' \\n ').toLowerCase();\n  const segmentScores = Object.fromEntries(\n    Object.entries(SEGMENT_KEYWORDS).map(([segment, keywords]) => {\n      const hits = keywords.filter((keyword) => text.includes(keyword)).length;\n      return [segment, Math.min(hits * 20, 100)];\n    })\n  );\n  const matchedSegments = Object.entries(segmentScores)\n    .filter(([, score]) => score > 0)\n    .sort((a, b) => b[1] - a[1])\n    .map(([segment]) => segment);\n  const primarySegment = matchedSegments[0] || targetSegments[0] || 'financial_services';\n  const roleFamily = Object.entries(ROLE_MAP).find(([, keywords]) => keywords.some((keyword) => text.includes(keyword)))?.[0] || 'operations';\n  const requiredSkills = [...new Set([...job.skills, ...SKILLS.filter((skill) => text.includes(skill))])];\n  const experience = parseExperience(job, text);\n  const isBfsi = matchedSegments.length > 0 || /\\bbank\\b|\\binsurance\\b|\\bfintech\\b|\\bfinancial services\\b|\\bnbfc\\b/.test(text);\n\n  return {\n    ...job,\n    segment_scores: segmentScores,\n    matched_segments: matchedSegments,\n    primary_segment: primarySegment,\n    role_family: roleFamily,\n    required_skills: requiredSkills,\n    experience_range: experience,\n    is_bfsi: isBfsi,\n    normalized_text: text,\n    remote_friendly: /\\bremote\\b|\\bhybrid\\b/.test(text),\n  };\n});\n\nconst bfsiJobs = jobs.filter((job) => job.is_bfsi && targetSegments.includes(job.primary_segment));\nconst finalJobs = bfsiJobs.length ? bfsiJobs : jobs;\n\nreturn [{\n  json: {\n    payload_type: 'job_catalog',\n    jobs: finalJobs.slice(0, 250),\n    total_jobs_received: jobs.length,\n    bfsi_jobs_retained: finalJobs.length,\n    fallback_used: bfsiJobs.length === 0,\n    target_segments: targetSegments,\n    top_k: data.top_k,\n  },\n}];"
+      },
+      "id": "dd307fe4-1f0f-4893-a7e3-421df6f5ce2b",
+      "name": "4b. BFSI Job Normalizer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3340,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const request = $('2. Candidate + Jobs Validator').item.json;\nconst preferences = request.candidate_preferences || {};\nconst chatProfile = request.chat_profile || {};\nconst lowerBlob = JSON.stringify({ preferences, chatProfile, text: request.candidate_text || '' }).toLowerCase();\n\nconst normalizeList = (value) => Array.isArray(value)\n  ? value.map((item) => String(item).trim().toLowerCase()).filter(Boolean)\n  : [];\n\nconst preferredLocations = [\n  ...normalizeList(preferences.locations),\n  ...normalizeList(chatProfile.locations),\n].filter(Boolean);\n\nconst preferredSegments = [\n  ...normalizeList(preferences.segments),\n  ...normalizeList(chatProfile.segments),\n  ...(request.target_segments || []),\n].filter(Boolean);\n\nconst preferredRoleFamilies = [\n  ...normalizeList(preferences.role_families),\n  ...normalizeList(chatProfile.role_families),\n].filter(Boolean);\n\nconst remoteOk = Boolean(preferences.remote_ok || chatProfile.remote_ok || /\\bremote\\b|\\bhybrid\\b/.test(lowerBlob));\nconst fresherHint = /\\bfresher\\b|\\bentry level\\b|\\bgraduate\\b|\\bintern\\b/.test(lowerBlob);\n\nconst weights = fresherHint\n  ? { skill: 0.38, segment: 0.24, role: 0.18, experience: 0.08, location: 0.12 }\n  : { skill: 0.32, segment: 0.26, role: 0.16, experience: 0.16, location: 0.10 };\n\nreturn [{\n  json: {\n    payload_type: 'preferences',\n    preferred_locations: [...new Set(preferredLocations)],\n    preferred_segments: [...new Set(preferredSegments)],\n    preferred_role_families: [...new Set(preferredRoleFamilies)],\n    remote_ok: remoteOk,\n    weights,\n    top_k: request.top_k,\n  },\n}];"
+      },
+      "id": "d2781bd1-acdc-495b-b754-28b7213221d3",
+      "name": "3c. Preference Normalizer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3060,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "id": "6f0a0ac8-7a23-4afc-9804-7273056e82a1",
+      "name": "7. Merge Matching Inputs",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3,
-      "position": [950, 320]
+      "position": [
+        3900,
+        640
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const items=$input.all();const user=items[0]?.json||{};const repos=Array.isArray(items[1]?.json)?items[1].json:[];const events=Array.isArray(items[2]?.json)?items[2].json:[];\nconst owned=repos.filter(r=>!r.fork);const stars=owned.reduce((s,r)=>s+(r.stargazers_count||0),0);\nconst langs=[...new Set(owned.map(r=>r.language).filter(Boolean))].sort();\nconst withDesc=owned.filter(r=>r.description&&r.description.length>10).length;\nconst readmeR=Math.round(withDesc/Math.max(owned.length,1)*100)/100;\nconst push=events.filter(e=>e.type==='PushEvent');const prs=events.filter(e=>e.type==='PullRequestEvent');\nconst issues=events.filter(e=>e.type==='IssuesEvent'||e.type==='IssueCommentEvent');\nlet commits=0;for(const e of push)commits+=(e.payload?.commits||[]).length;\ncommits=Math.max(commits,commits+prs.length*3);\nconst weeks=new Set();for(const e of events){if(e.created_at)weeks.add(Math.floor(new Date(e.created_at).getTime()/(7*864e5)));}\nconst age=Math.floor((Date.now()-new Date(user.created_at).getTime())/864e5);\nreturn[{json:{username:user.login||'',total_repos:user.public_repos||0,owned_repos:owned.length,total_stars:stars,total_commits:commits,total_prs:prs.length,total_issues:issues.length,languages:langs,lang_count:langs.length,age_days:age,commits_per_week:Math.round(commits/Math.max(weeks.size,1)*10)/10,active_weeks:weeks.size,readme_ratio:readmeR,followers:user.followers||0,bio:!!user.bio}}];"
+        "jsCode": "const items = $input.all();\nconst candidate = items.find((item) => item.json.payload_type === 'candidate_profile')?.json;\nconst catalog = items.find((item) => item.json.payload_type === 'job_catalog')?.json;\nconst preferences = items.find((item) => item.json.payload_type === 'preferences')?.json;\n\nif (!candidate) throw new Error('Candidate profile branch did not produce output.');\nif (!catalog) throw new Error('Job catalog branch did not produce output.');\nif (!preferences) throw new Error('Preference branch did not produce output.');\n\nconst roleAdjacency = {\n  software_engineering: ['data_ai', 'product'],\n  data_ai: ['software_engineering', 'finance_analytics', 'risk_compliance'],\n  product: ['software_engineering', 'operations', 'finance_analytics'],\n  finance_analytics: ['risk_compliance', 'data_ai', 'operations'],\n  risk_compliance: ['finance_analytics', 'operations', 'insurance_ops'],\n  operations: ['risk_compliance', 'sales_relationship', 'insurance_ops'],\n  sales_relationship: ['operations', 'finance_analytics'],\n  insurance_ops: ['risk_compliance', 'operations'],\n};\n\nconst overlapScore = (candidateSkills, jobSkills) => {\n  if (!jobSkills.length) return 60;\n  const overlap = jobSkills.filter((skill) => candidateSkills.includes(skill));\n  return Math.round((overlap.length / jobSkills.length) * 100);\n};\n\nconst roleScoreFor = (candidateRoles, jobRole) => {\n  if (!jobRole) return 60;\n  if (candidateRoles.includes(jobRole)) return 100;\n  if (candidateRoles.some((role) => (roleAdjacency[role] || []).includes(jobRole))) return 72;\n  return candidateRoles.length ? 35 : 55;\n};\n\nconst experienceScoreFor = (yearsExperience, job, fresher) => {\n  const min = Math.max(0, Number(job.experience_range?.min || 0));\n  const max = Math.max(min, Number(job.experience_range?.max || min));\n  if (fresher && min <= 1) return 88;\n  if (yearsExperience >= min && yearsExperience <= max + 2) return 100;\n  if (yearsExperience + 1 >= min) return 70;\n  if (yearsExperience === 0 && min <= 2) return 62;\n  return 30;\n};\n\nconst locationScoreFor = (job) => {\n  const prefs = preferences.preferred_locations || [];\n  if (!prefs.length) return job.remote_friendly && preferences.remote_ok ? 95 : 70;\n  const location = (job.location || '').toLowerCase();\n  if (preferences.remote_ok && job.remote_friendly) return 100;\n  if (prefs.some((pref) => location.includes(pref))) return 100;\n  return 45;\n};\n\nconst segmentScoreFor = (job) => {\n  const segmentBase = Number(candidate.segment_scores?.[job.primary_segment] || 0);\n  if (!segmentBase && (preferences.preferred_segments || []).includes(job.primary_segment)) return 70;\n  return Math.max(segmentBase, 35);\n};\n\nconst explanationFor = (job, matchedSkills, missingSkills, scores) => {\n  const reasons = [];\n  reasons.push('Best segment fit: ' + job.primary_segment.replace(/_/g, ' '));\n  if (matchedSkills.length) reasons.push('Matched skills: ' + matchedSkills.slice(0, 5).join(', '));\n  if (candidate.role_families.includes(job.role_family)) reasons.push('Role family aligns with your background in ' + job.role_family.replace(/_/g, ' '));\n  if (scores.experience >= 80) reasons.push('Experience is within or close to the role range');\n  if (scores.location >= 90) reasons.push('Location preference aligns well');\n  if (!reasons.length) reasons.push('General BFSI alignment based on your profile and target sectors');\n  return reasons;\n};\n\nconst allMatches = (catalog.jobs || []).map((job) => {\n  const matchedSkills = (job.required_skills || []).filter((skill) => candidate.skills.includes(skill));\n  const missingSkills = (job.required_skills || []).filter((skill) => !candidate.skills.includes(skill));\n\n  const scores = {\n    skill: overlapScore(candidate.skills || [], job.required_skills || []),\n    segment: segmentScoreFor(job),\n    role: roleScoreFor(candidate.role_families || [], job.role_family),\n    experience: experienceScoreFor(candidate.years_experience || 0, job, candidate.fresher),\n    location: locationScoreFor(job),\n  };\n\n  const weighted =\n    scores.skill * preferences.weights.skill +\n    scores.segment * preferences.weights.segment +\n    scores.role * preferences.weights.role +\n    scores.experience * preferences.weights.experience +\n    scores.location * preferences.weights.location;\n\n  const technicalBoost = ['software_engineering', 'data_ai', 'product'].includes(job.role_family)\n    ? Math.round((candidate.technical_depth || 0) * 0.06)\n    : 0;\n\n  const finalScore = Math.min(100, Math.round(weighted + technicalBoost));\n\n  const recommendation = finalScore >= 82\n    ? 'Strong fit'\n    : finalScore >= 68\n      ? 'Good fit'\n      : finalScore >= 55\n        ? 'Moderate fit'\n        : 'Stretch fit';\n\n  const riskFlags = [];\n  if (scores.experience < 60) riskFlags.push('Experience gap vs stated range');\n  if (missingSkills.length >= 5) riskFlags.push('Several required skills are still missing');\n  if (scores.location < 60) riskFlags.push('Location preference may not align');\n\n  return {\n    job_id: job.job_id,\n    title: job.title,\n    company: job.company || 'Unknown company',\n    location: job.location || 'Not specified',\n    source: job.source,\n    apply_url: job.apply_url,\n    segment: job.primary_segment,\n    role_family: job.role_family,\n    employment_type: job.employment_type,\n    match_score: finalScore,\n    recommendation,\n    score_breakdown: scores,\n    matched_skills: matchedSkills.slice(0, 8),\n    missing_skills: missingSkills.slice(0, 8),\n    why_matched: explanationFor(job, matchedSkills, missingSkills, scores),\n    risk_flags: riskFlags,\n    experience_range: job.experience_range,\n  };\n}).sort((a, b) => b.match_score - a.match_score);\n\nconst topMatches = allMatches.slice(0, preferences.top_k || candidate.top_k || 10);\nconst segmentSummary = topMatches.reduce((acc, job) => {\n  acc[job.segment] = (acc[job.segment] || 0) + 1;\n  return acc;\n}, {});\n\nreturn [{\n  json: {\n    analysis_type: 'bfsi_job_match',\n    pipeline_version: '2026-04-04-bfsi-v1',\n    analysis_id: 'n8n-' + Date.now().toString(36),\n    analyzed_at: new Date().toISOString(),\n    market_focus: ['banking', 'financial_services', 'insurance'],\n    candidate_summary: {\n      name: candidate.candidate_name,\n      readiness_score: candidate.readiness_score,\n      years_experience: candidate.years_experience,\n      experience_level: candidate.experience_level,\n      fresher: candidate.fresher,\n      best_segments: candidate.best_segments,\n      role_families: candidate.role_families,\n      skills: (candidate.skills || []).slice(0, 20),\n      suggestions: candidate.suggestions,\n    },\n    job_market_summary: {\n      jobs_received: catalog.total_jobs_received,\n      jobs_ranked: (catalog.jobs || []).length,\n      bfsi_jobs_retained: catalog.bfsi_jobs_retained,\n      fallback_used: catalog.fallback_used,\n      segment_summary: segmentSummary,\n    },\n    top_matches: topMatches,\n    total_matches_returned: topMatches.length,\n  },\n}];"
       },
-      "id": "b5",
-      "name": "5a. GitHub: Extract Metrics",
+      "id": "6a1859e8-3230-4d1b-b423-fbd07bf42323",
+      "name": "8. BFSI Match Ranker",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1200, 320]
-    },
-    {
-      "parameters": {
-        "jsCode": "const m=$json;let act=0;\nif(m.commits_per_week>=15)act+=30;else if(m.commits_per_week>=8)act+=25;else if(m.commits_per_week>=3)act+=18;else if(m.commits_per_week>=1)act+=10;else act+=3;\nact+=Math.min(Math.round(m.active_weeks/13*25),25);\nif(m.age_days>=1095)act+=15;else if(m.age_days>=365)act+=10;else act+=3;\nif(m.owned_repos>=20)act+=15;else if(m.owned_repos>=10)act+=12;else act+=Math.min(m.owned_repos*2,10);\nif(m.total_stars>=100)act+=15;else if(m.total_stars>=10)act+=8;else if(m.total_stars>=1)act+=4;\nlet con=0;\nif(m.total_prs>=10)con+=30;else if(m.total_prs>=5)con+=22;else if(m.total_prs>=1)con+=7;\nif(m.lang_count>=5)con+=15;else if(m.lang_count>=3)con+=11;else con+=3;\nif(m.total_issues>=5)con+=10;else if(m.total_issues>=1)con+=3;\nif(m.readme_ratio>=0.8)con+=15;else if(m.readme_ratio>=0.5)con+=10;\nif(m.bio)con+=5;if(m.followers>=10)con+=5;else if(m.followers>=3)con+=3;\nconst score=Math.min(Math.round(act*0.55+con*0.45),100);\nconst flags=[];if(m.total_prs<2)flags.push('Low PR activity');if(m.commits_per_week<1)flags.push('Very low commit frequency');if(m.readme_ratio<0.3)flags.push('Most repos lack descriptions');\nconst sug=[];if(m.total_prs<3)sug.push({area:'Open Source',tip:'Submit PRs to 3-5 open source projects',impact:'high',score_boost:'+8pts'});if(m.readme_ratio<0.5)sug.push({area:'Documentation',tip:'Add READMEs to '+(Math.round((1-m.readme_ratio)*100))+'% of repos',impact:'medium',score_boost:'+5pts'});if(m.commits_per_week<3)sug.push({area:'Consistency',tip:'Aim for 3-5 commits/week',impact:'high',score_boost:'+7pts'});if(m.lang_count<3)sug.push({area:'Languages',tip:'Learn one more language',impact:'medium',score_boost:'+4pts'});if(!m.bio)sug.push({area:'Profile',tip:'Add a GitHub bio',impact:'low',score_boost:'+2pts'});\nreturn[{json:{signal:'github',score,activity_score:Math.min(act,100),contribution_score:Math.min(con,100),metrics:m,flags,suggestions:sug}}];"
-      },
-      "id": "b6",
-      "name": "6a. GitHub: Score & Suggest",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [1450, 320]
-    },
-
-    {
-      "parameters": {
-        "jsCode": "// Resume Preprocessor — clean and normalize text\nconst text=$('2. Input Validator & Router').item.json.resume_text||'';\nconst clean=text.replace(/\\r\\n/g,'\\n').replace(/\\t/g,' ').replace(/  +/g,' ').trim();\nconst lines=clean.split('\\n').filter(l=>l.trim());\nconst lower=clean.toLowerCase();\nconst words=clean.split(/\\s+/).length;\nreturn[{json:{text:clean,lines,lower,words,line_count:lines.length}}];"
-      },
-      "id": "c1",
-      "name": "3d. Resume: Preprocessor",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [650, 700]
-    },
-    {
-      "parameters": {
-        "jsCode": "// Resume NLP — extract skills, dates, titles, education\nconst t=$json.text,low=$json.lower;\nconst SKILLS=['python','javascript','typescript','java','c++','go','rust','react','angular','vue','next.js','node.js','django','flask','sql','postgresql','mongodb','redis','aws','gcp','azure','docker','kubernetes','git','linux','machine learning','pytorch','tensorflow','solidity','web3','figma','agile','data science','pandas','tailwind','fastapi','express','html','css','langchain','rag','nlp','scikit-learn','numpy','scipy','n8n','supabase'];\nconst skills=SKILLS.filter(s=>low.includes(s));\nconst years=[...new Set((t.match(/\\b(19|20)\\d{2}\\b/g)||[]).map(Number))].sort();\nconst hasEdu=['bachelor','master','phd','b.tech','m.tech','mba','degree','university','college','iit','nit'].some(k=>low.includes(k));\nconst hasMetrics=/\\d+\\s*%|\\$[\\d,]+|reduced.*\\d|improved.*\\d|increased.*\\d|\\d+\\s*(users|customers|projects|team)/i.test(t);\nconst titles=[...new Set((t.match(/\\b(intern|junior|senior|lead|developer|engineer|designer|analyst|manager|director|full.?stack|front.?end|back.?end|devops|founder|cto|ceo)\\b/gi)||[]))];\nconst yrsExp=years.length>=2?Math.min(Math.max(...years),new Date().getFullYear())-Math.min(...years):0;\nreturn[{json:{...$json,skills,skill_count:skills.length,years,yrs_exp:yrsExp,has_edu:hasEdu,has_metrics:hasMetrics,titles,title_count:titles.length}}];"
-      },
-      "id": "c2",
-      "name": "4d. Resume: NLP Extraction",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [950, 700]
-    },
-    {
-      "parameters": {
-        "jsCode": "// Resume Scoring — consistency + experience\nconst d=$json;let cs=50,es=30;const flags=[],sug=[];\nif(d.years.length<2){flags.push('No clear timeline found');cs-=15;}else cs+=Math.min(d.years.length*5,20);\nif(d.words<200){flags.push('Resume very brief');cs-=10;}else if(d.words>500)cs+=10;\nif(d.has_edu)cs+=5;\nif(d.skill_count>=10)es+=20;else if(d.skill_count>=5)es+=15;else if(d.skill_count>=1)es+=5;else{flags.push('Few recognizable skills');es-=5;}\nif(d.has_metrics)es+=15;else{flags.push('No quantifiable achievements');sug.push({area:'Quantify Impact',tip:\"Add metrics like 'Reduced latency by 35%'\",impact:'high',score_boost:'+12pts'});}\nif(d.title_count>=3)es+=10;else if(d.title_count>=1)es+=5;\nif(d.yrs_exp>=5)es+=15;else if(d.yrs_exp>=2)es+=10;\nif(d.skill_count>20&&d.words<300){flags.push('Possible keyword stuffing');es-=10;}\nif(d.years.length<2)sug.push({area:'Timeline',tip:'Add dates for each position',impact:'high',score_boost:'+10pts'});\nif(d.skill_count<5)sug.push({area:'Skills',tip:'List technical skills explicitly',impact:'high',score_boost:'+8pts'});\nif(!d.has_edu)sug.push({area:'Education',tip:'Add educational background',impact:'medium',score_boost:'+5pts'});\ncs=Math.max(Math.min(cs,100),0);es=Math.max(Math.min(es,100),0);\nconst score=Math.round(cs*0.45+es*0.55);\nreturn[{json:{signal:'resume',score,consistency_score:cs,experience_score:es,extracted:{skills:d.skills,skill_count:d.skill_count,job_count:d.title_count,education:d.has_edu,years_exp:d.yrs_exp,has_metrics:d.has_metrics},flags,suggestions:sug}}];"
-      },
-      "id": "c3",
-      "name": "5d. Resume: Score & Suggest",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [1200, 700]
-    },
-
-    {
-      "parameters": {
-        "jsCode": "// LinkedIn Profile Preprocessor — parse sections from pasted profile text\nconst text=$('2. Input Validator & Router').item.json.linkedin_text||'';\nconst lower=text.toLowerCase();\nconst lines=text.split('\\n').filter(l=>l.trim());\n\nconst SECTIONS={about:/\\b(about|summary)\\b/i,experience:/\\b(experience|work)\\b/i,education:/\\b(education|university|college|degree)\\b/i,skills:/\\b(skills|competencies)\\b/i,certifications:/\\b(certifications?|licenses?)\\b/i,recommendations:/\\b(recommendations?)\\b/i,projects:/\\b(projects?)\\b/i};\nconst found=[];\nfor(const[s,p]of Object.entries(SECTIONS)){if(p.test(lower))found.push(s);}\n\nconst hasAbout=found.includes('about')||/passionate|i am|professional with/i.test(lower);\nconst conMatch=text.match(/(\\d+)\\+?\\s*connections/i);\nconst connections=conMatch?conMatch[0]:'unknown';\n\nreturn[{json:{text,lower,lines,line_count:lines.length,sections_found:found,section_count:found.length,has_about:hasAbout,connections}}];"
-      },
-      "id": "e1",
-      "name": "3e. LinkedIn: Parse Profile",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [650, 950]
-    },
-    {
-      "parameters": {
-        "jsCode": "// LinkedIn Entity Extraction — skills, experience entries, education, dates\nconst low=$json.lower,text=$json.text;\nconst SKILLS=['python','javascript','typescript','java','react','node.js','aws','docker','kubernetes','machine learning','nlp','pytorch','tensorflow','solidity','web3','agile','product management','leadership','sql','postgresql','mongodb','figma','data science','pandas','excel','marketing','sales','finance','communication','strategic planning','devops','ci/cd','html','css','next.js','django','flask','fastapi','langchain','supabase'];\nconst skills=SKILLS.filter(s=>low.includes(s));\n\nconst dateRanges=(text.match(/((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\\s,]*\\d{4})\\s*[-–—to\\s]+\\s*((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\\s,]*\\d{4}|present|current)/gi)||[]);\nconst yearRanges=(text.match(/\\b(20\\d{2})\\s*[-–—]+\\s*(20\\d{2}|present|current)\\b/gi)||[]);\nconst expEntries=dateRanges.length+yearRanges.length;\n\nconst years=[...new Set((text.match(/\\b(19|20)\\d{2}\\b/g)||[]).map(Number))].sort();\nconst yrsExp=years.length>=2?Math.min(Math.max(...years),new Date().getFullYear())-Math.min(...years):0;\n\nconst hasEdu=$json.sections_found.includes('education');\nconst hasCerts=$json.sections_found.includes('certifications');\nconst hasRecs=$json.sections_found.includes('recommendations');\n\nreturn[{json:{...$json,skills,skill_count:skills.length,experience_entries:expEntries,years_exp:yrsExp,has_edu:hasEdu,has_certs:hasCerts,has_recs:hasRecs}}];"
-      },
-      "id": "e2",
-      "name": "4e. LinkedIn: Extract Entities",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [950, 950]
-    },
-    {
-      "parameters": {
-        "jsCode": "// LinkedIn Scoring — completeness + experience depth\nconst d=$json;\nlet comp=20,exp=20;\n\n// Completeness\nif(d.lines.length>1)comp+=10;\nif(d.has_about)comp+=15;\nif(d.sections_found.includes('experience'))comp+=20;\nif(d.has_edu)comp+=10;\nif(d.sections_found.includes('skills'))comp+=10;\nif(d.has_certs)comp+=8;\nif(d.has_recs)comp+=7;\ncomp=Math.min(comp,100);\n\n// Experience\nif(d.experience_entries>=4)exp+=25;else if(d.experience_entries>=2)exp+=18;else if(d.experience_entries>=1)exp+=10;\nif(d.skill_count>=15)exp+=20;else if(d.skill_count>=8)exp+=15;else if(d.skill_count>=3)exp+=8;\nif(d.years_exp>=5)exp+=15;else if(d.years_exp>=2)exp+=10;else if(d.years_exp>=1)exp+=5;\nif(d.has_recs)exp+=10;\nconst connNum=parseInt(d.connections)||0;\nif(d.connections.includes('500'))exp+=10;else if(connNum>=200)exp+=8;else if(connNum>=50)exp+=5;\nexp=Math.min(exp,100);\n\nconst score=Math.round(comp*0.45+exp*0.55);\nconst flags=[];if(!d.has_about)flags.push('No About section');if(d.experience_entries===0)flags.push('No dated experience entries');if(d.skill_count<3)flags.push('Very few skills detected');\nconst sug=[];if(!d.has_about)sug.push({area:'About Section',tip:'Write 3-5 sentences summarizing your expertise',impact:'high',score_boost:'+12pts'});if(!d.has_recs)sug.push({area:'Recommendations',tip:'Get 2-3 recommendations from colleagues',impact:'high',score_boost:'+8pts'});if(d.skill_count<8)sug.push({area:'Skills',tip:'Add more skills — LinkedIn allows up to 50',impact:'medium',score_boost:'+6pts'});if(!d.has_certs)sug.push({area:'Certifications',tip:'Add relevant certifications',impact:'medium',score_boost:'+5pts'});\n\nreturn[{json:{signal:'linkedin',score,completeness_score:comp,experience_score:exp,metrics:{sections:d.sections_found,connections:d.connections,skills:d.skill_count,experience_entries:d.experience_entries,years_exp:d.years_exp},flags,suggestions:sug}}];"
-      },
-      "id": "e3",
-      "name": "5e. LinkedIn: Score & Suggest",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [1200, 950]
-    },
-
-    {
-      "parameters": {
-        "jsCode": "// Certificate Text Preprocessor — normalize OCR output or pasted text\nconst text=$('2. Input Validator & Router').item.json.certificate_text||'';\nconst clean=text.replace(/\\r\\n/g,'\\n').replace(/  +/g,' ').trim();\nconst lower=clean.toLowerCase();\nreturn[{json:{text:clean,lower,char_count:clean.length}}];"
-      },
-      "id": "f1",
-      "name": "3f. Certificate: Preprocessor",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [650, 1200]
-    },
-    {
-      "parameters": {
-        "jsCode": "// Certificate Entity Extraction — institution, course, year, registration\nconst text=$json.text,low=$json.lower;\n\n// Known institutions\nconst INSTS=['iit bombay','iit delhi','iit madras','iit kanpur','iit kharagpur','iit roorkee','iit guwahati','iit hyderabad','nit trichy','nit warangal','nit surathkal','svnit surat','bits pilani','vit vellore','delhi university','mumbai university','anna university','gujarat technological university','gtu','jadavpur university','manipal university','coursera','udemy','edx','google','aws','microsoft','oracle','cisco','harvard','stanford','mit','oxford','cambridge'];\nlet institution=null,recognized=false;\nfor(const i of INSTS){if(low.includes(i)){institution=i;recognized=true;break;}}\nif(!institution){const m=low.match(/(?:university|institute|college)\\s+(?:of\\s+)?[a-z\\s]+/);if(m)institution=m[0].trim();}\n\n// Degree\nconst DEGREES=[{p:/b\\.?\\s*tech/i,t:'B.Tech'},{p:/m\\.?\\s*tech/i,t:'M.Tech'},{p:/b\\.?\\s*e\\.?/i,t:'B.E.'},{p:/mba/i,t:'MBA'},{p:/phd|doctorate/i,t:'PhD'},{p:/diploma/i,t:'Diploma'},{p:/certificate/i,t:'Certificate'},{p:/bachelor/i,t:'Bachelor'},{p:/master/i,t:'Master'}];\nlet degree=null;for(const d of DEGREES){if(d.p.test(text)){degree=d.t;break;}}\n\n// Course\nconst COURSES=[/computer\\s+(?:science|engineering)/i,/information\\s+technology/i,/electronics/i,/mechanical/i,/civil/i,/data\\s+science/i,/artificial\\s+intelligence/i,/business/i,/mathematics/i];\nlet course=null;for(const c of COURSES){const m=text.match(c);if(m){course=m[0];break;}}\n\n// Year & Registration\nconst years=(text.match(/\\b(19|20)\\d{2}\\b/g)||[]).sort().reverse();\nconst year=years[0]||null;\nconst regMatch=text.match(/(?:reg|roll|enrollment|student)\\s*(?:no|number|#)?[.:;\\s]*([A-Z0-9][-A-Z0-9/]{3,20})/i);\nconst regNum=regMatch?regMatch[1]:null;\n\nconst fields=[];if(institution)fields.push('institution');if(course)fields.push('course');if(year)fields.push('year');if(regNum)fields.push('registration');if(degree)fields.push('degree');\n\nreturn[{json:{institution,recognized,degree,course,year,registration:regNum,fields_found:fields,field_count:fields.length,char_count:$json.char_count}}];"
-      },
-      "id": "f2",
-      "name": "4f. Certificate: Extract Entities",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [950, 1200]
-    },
-    {
-      "parameters": {
-        "jsCode": "// Certificate Scoring — institution recognition + document completeness\nconst d=$json;\nlet instScore=20;if(d.institution&&d.recognized)instScore=90;else if(d.institution)instScore=50;\nlet compScore=10+d.field_count*15;if(d.char_count>=500)compScore+=15;else if(d.char_count>=200)compScore+=10;else if(d.char_count>=50)compScore+=5;\ncompScore=Math.min(compScore,100);\nconst score=Math.round(instScore*0.5+compScore*0.5);\n\nconst flags=[];if(!d.institution)flags.push('No institution found');else if(!d.recognized)flags.push('Institution \"'+d.institution+'\" not in recognized database');if(!d.year)flags.push('No year found');if(!d.registration)flags.push('No registration number found');\nconst sug=[];if(!d.recognized)sug.push({area:'Institution',tip:'Provide additional documentation from a recognized institution',impact:'high',score_boost:'+20pts'});if(d.field_count<3)sug.push({area:'Document Quality',tip:'Upload a clearer image or provide the complete certificate',impact:'high',score_boost:'+15pts'});\n\nreturn[{json:{signal:'certificate',score,institution_score:instScore,completeness_score:Math.min(compScore,100),extracted:{institution:d.institution,recognized:d.recognized,degree:d.degree,course:d.course,year:d.year,registration:d.registration,fields_found:d.fields_found},flags,suggestions:sug}}];"
-      },
-      "id": "f3",
-      "name": "5f. Certificate: Score & Suggest",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [1200, 1200]
-    },
-
-    {
-      "parameters": { "mode": "combine", "combineBy": "combineAll", "options": {} },
-      "id": "d1",
-      "name": "7. Merge All Agent Results",
-      "type": "n8n-nodes-base.merge",
-      "typeVersion": 3,
-      "position": [1750, 700]
-    },
-    {
-      "parameters": {
-        "jsCode": "// Trust Score Aggregator — weighted combination of all signals\nconst items=$input.all();let gh=null,res=null,li=null,cert=null;\nfor(const i of items){\n  if(i.json.signal==='github')gh=i.json;\n  if(i.json.signal==='resume')res=i.json;\n  if(i.json.signal==='linkedin')li=i.json;\n  if(i.json.signal==='certificate')cert=i.json;\n}\nconst sc=[];\nif(gh)sc.push({s:'github',w:35,v:gh.score});\nif(res)sc.push({s:'resume',w:35,v:res.score});\nelse if(li)sc.push({s:'linkedin',w:35,v:li.score});\nif(cert)sc.push({s:'certificate',w:20,v:cert.score});\n\nconst bonus=sc.length>=3?10:sc.length>=2?6:2;\nconst tw=sc.reduce((a,x)=>a+x.w,0);\nconst wa=tw>0?sc.reduce((a,x)=>a+x.v*x.w/tw,0):0;\nconst trust=Math.min(Math.round(wa*0.9+bonus),100);\n\nlet tier='Weak';if(trust>=85)tier='Exceptional';else if(trust>=70)tier='Strong';else if(trust>=50)tier='Average';\nconst desc={Exceptional:'Top candidate. Highly recommended.',Strong:'Solid profile. Ready for interviews.',Average:'Some gaps. Review suggestions.',Weak:'Significant improvements needed.'};\n\nconst allSug=[...(gh?.suggestions||[]),...(res?.suggestions||[]),...(li?.suggestions||[]),...(cert?.suggestions||[])];\nallSug.sort((a,b)=>{const o={high:0,medium:1,low:2};return(o[a.impact]||3)-(o[b.impact]||3);});\n\nreturn[{json:{\n  trust_score:trust,tier,tier_description:desc[tier]||'',\n  signals:sc.map(x=>x.s),\n  breakdown:{\n    github:gh?{score:gh.score,activity:gh.activity_score,contribution:gh.contribution_score,metrics:gh.metrics,flags:gh.flags,suggestions:gh.suggestions}:null,\n    resume:res?{score:res.score,consistency:res.consistency_score,experience:res.experience_score,extracted:res.extracted,flags:res.flags,suggestions:res.suggestions}:null,\n    linkedin:li?{score:li.score,completeness:li.completeness_score,experience:li.experience_score,metrics:li.metrics,flags:li.flags,suggestions:li.suggestions}:null,\n    certificate:cert?{score:cert.score,institution:cert.institution_score,completeness:cert.completeness_score,extracted:cert.extracted,flags:cert.flags,suggestions:cert.suggestions}:null\n  },\n  top_suggestions:allSug.slice(0,5),\n  analysis_id:'n8n-'+Date.now().toString(36),\n  analyzed_at:new Date().toISOString()\n}}];"
-      },
-      "id": "d2",
-      "name": "8. Trust Score Aggregator",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [2050, 700]
+      "position": [
+        4180,
+        640
+      ]
     },
     {
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify($json) }}",
-        "options": { "responseHeaders": { "entries": [{ "name": "Content-Type", "value": "application/json" }, { "name": "X-Pipeline", "value": "QuestGuard-n8n-4agents" }] } }
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "X-Pipeline",
+                "value": "QuestGuard-BFSI-Matcher"
+              }
+            ]
+          }
+        }
       },
-      "id": "d3",
-      "name": "9. Return Trust Score",
+      "id": "8e9fe2f9-3906-446c-8cf8-3f2e58497c96",
+      "name": "9. Return Matches",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [2300, 700]
+      "position": [
+        4460,
+        640
+      ]
     }
   ],
+  "pinData": {},
   "connections": {
-    "1. Webhook Trigger": { "main": [[{ "node": "2. Input Validator & Router", "type": "main", "index": 0 }]] },
-    "2. Input Validator & Router": { "main": [[
-      { "node": "3a. Fetch GitHub User", "type": "main", "index": 0 },
-      { "node": "3b. Fetch GitHub Repos", "type": "main", "index": 0 },
-      { "node": "3c. Fetch GitHub Events", "type": "main", "index": 0 },
-      { "node": "3d. Resume: Preprocessor", "type": "main", "index": 0 },
-      { "node": "3e. LinkedIn: Parse Profile", "type": "main", "index": 0 },
-      { "node": "3f. Certificate: Preprocessor", "type": "main", "index": 0 }
-    ]] },
-    "3a. Fetch GitHub User": { "main": [[{ "node": "4a. Merge GitHub Data", "type": "main", "index": 0 }]] },
-    "3b. Fetch GitHub Repos": { "main": [[{ "node": "4a. Merge GitHub Data", "type": "main", "index": 1 }]] },
-    "3c. Fetch GitHub Events": { "main": [[{ "node": "4a. Merge GitHub Data", "type": "main", "index": 2 }]] },
-    "4a. Merge GitHub Data": { "main": [[{ "node": "5a. GitHub: Extract Metrics", "type": "main", "index": 0 }]] },
-    "5a. GitHub: Extract Metrics": { "main": [[{ "node": "6a. GitHub: Score & Suggest", "type": "main", "index": 0 }]] },
-    "6a. GitHub: Score & Suggest": { "main": [[{ "node": "7. Merge All Agent Results", "type": "main", "index": 0 }]] },
-    "3d. Resume: Preprocessor": { "main": [[{ "node": "4d. Resume: NLP Extraction", "type": "main", "index": 0 }]] },
-    "4d. Resume: NLP Extraction": { "main": [[{ "node": "5d. Resume: Score & Suggest", "type": "main", "index": 0 }]] },
-    "5d. Resume: Score & Suggest": { "main": [[{ "node": "7. Merge All Agent Results", "type": "main", "index": 1 }]] },
-    "3e. LinkedIn: Parse Profile": { "main": [[{ "node": "4e. LinkedIn: Extract Entities", "type": "main", "index": 0 }]] },
-    "4e. LinkedIn: Extract Entities": { "main": [[{ "node": "5e. LinkedIn: Score & Suggest", "type": "main", "index": 0 }]] },
-    "5e. LinkedIn: Score & Suggest": { "main": [[{ "node": "7. Merge All Agent Results", "type": "main", "index": 2 }]] },
-    "3f. Certificate: Preprocessor": { "main": [[{ "node": "4f. Certificate: Extract Entities", "type": "main", "index": 0 }]] },
-    "4f. Certificate: Extract Entities": { "main": [[{ "node": "5f. Certificate: Score & Suggest", "type": "main", "index": 0 }]] },
-    "5f. Certificate: Score & Suggest": { "main": [[{ "node": "7. Merge All Agent Results", "type": "main", "index": 3 }]] },
-    "7. Merge All Agent Results": { "main": [[{ "node": "8. Trust Score Aggregator", "type": "main", "index": 0 }]] },
-    "8. Trust Score Aggregator": { "main": [[{ "node": "9. Return Trust Score", "type": "main", "index": 0 }]] }
+    "1. Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "2. Candidate + Jobs Validator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Candidate + Jobs Validator": {
+      "main": [
+        [
+          {
+            "node": "3a. Candidate Text Preprocessor",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "3b. Jobs Feed Preprocessor",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "3c. Preference Normalizer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3a. Candidate Text Preprocessor": {
+      "main": [
+        [
+          {
+            "node": "4a. Candidate Profile Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4a. Candidate Profile Extractor": {
+      "main": [
+        [
+          {
+            "node": "5a. Candidate BFSI Readiness",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5a. Candidate BFSI Readiness": {
+      "main": [
+        [
+          {
+            "node": "7. Merge Matching Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3b. Jobs Feed Preprocessor": {
+      "main": [
+        [
+          {
+            "node": "4b. BFSI Job Normalizer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4b. BFSI Job Normalizer": {
+      "main": [
+        [
+          {
+            "node": "7. Merge Matching Inputs",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "3c. Preference Normalizer": {
+      "main": [
+        [
+          {
+            "node": "7. Merge Matching Inputs",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "7. Merge Matching Inputs": {
+      "main": [
+        [
+          {
+            "node": "8. BFSI Match Ranker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "8. BFSI Match Ranker": {
+      "main": [
+        [
+          {
+            "node": "9. Return Matches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
-  "settings": { "executionOrder": "v1" },
-  "meta": { "templateCredsSetupCompleted": true }
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "2f7a92f8-4b20-4fb7-bd17-7f72d12ffcf6",
+  "meta": {
+    "instanceId": "bb12e9052dc56ea2e6002e34c2ba3df32eb1743a2fbaac9b6793296c8953afab"
+  },
+  "id": "2bdnAo59FzmqMUQn",
+  "tags": []
 }
