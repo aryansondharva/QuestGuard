@@ -1,0 +1,7 @@
+click>=8.1,<9
+rich>=13,<15
+python-dotenv>=1.0,<2
+tenacity>=8.2,<10
+supabase>=2.0,<3
+exa-py>=2.0,<3
+firecrawl-py>=4.0,<5

@@ -8,6 +8,15 @@ import TrustScoreCircle from '@/components/TrustScoreCircle';
 import ScoreBar from '@/components/ScoreBar';
 import toast from 'react-hot-toast';
 
+interface TrustScoreQrPayload {
+  trustScore: number;
+  tier: string;
+  githubScore?: number;
+  resumeScore?: number;
+  certScore?: number;
+  issuedAt?: number;
+}
+
 export default function VerifyPage() {
   const params = useParams();
   const uid = params.uid as string;
@@ -15,7 +24,7 @@ export default function VerifyPage() {
   const [credential, setCredential] = useState<AttestationResult | null>(null);
   
   // Try to parse UID if it's JSON from QR code, otherwise it's on-chain
-  const [qrPayload, setQrPayload] = useState<any>(null);
+  const [qrPayload, setQrPayload] = useState<TrustScoreQrPayload | null>(null);
 
   useEffect(() => {
     if (uid) {
@@ -31,7 +40,7 @@ export default function VerifyPage() {
       
       // Check if it's a JSON payload from the new QR codes
       if (decodedUid.startsWith('{') && decodedUid.endsWith('}')) {
-        setQrPayload(JSON.parse(decodedUid));
+        setQrPayload(JSON.parse(decodedUid) as TrustScoreQrPayload);
         setLoading(false);
         return;
       }
@@ -57,8 +66,13 @@ export default function VerifyPage() {
     }
   };
 
-  const renderTrustScoreDisplay = (payload: any) => (
-    <div className="space-y-6">
+  const renderTrustScoreDisplay = (payload: TrustScoreQrPayload) => {
+    const githubScore = payload.githubScore ?? 0;
+    const resumeScore = payload.resumeScore ?? 0;
+    const certScore = payload.certScore ?? 0;
+
+    return (
+      <div className="space-y-6">
       {/* Verification Status */}
       <div className="bg-gradient-to-br from-emerald-50 to-green-50 rounded-3xl p-8 text-center border-2 border-emerald-200">
         <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-4">
@@ -94,11 +108,11 @@ export default function VerifyPage() {
 
         <TrustScoreCircle score={payload.trustScore} tier={payload.tier} size="md" />
 
-        {(payload.githubScore > 0 || payload.resumeScore > 0 || payload.certScore > 0) && (
+        {(githubScore > 0 || resumeScore > 0 || certScore > 0) && (
           <div className="mt-8 space-y-4 pt-6 border-t border-gray-100">
-            {payload.githubScore > 0 && <ScoreBar label="GitHub Profile" score={payload.githubScore} />}
-            {payload.resumeScore > 0 && <ScoreBar label="Resume Match" score={payload.resumeScore} />}
-            {payload.certScore > 0 && <ScoreBar label="Certificates" score={payload.certScore} />}
+            {githubScore > 0 && <ScoreBar label="GitHub Profile" score={githubScore} />}
+            {resumeScore > 0 && <ScoreBar label="Resume Match" score={resumeScore} />}
+            {certScore > 0 && <ScoreBar label="Certificates" score={certScore} />}
           </div>
         )}
       </div>
@@ -111,7 +125,8 @@ export default function VerifyPage() {
         </div>
       )}
     </div>
-  );
+    );
+  };
 
   return (
     <div className="min-h-screen py-12 sm:py-20">

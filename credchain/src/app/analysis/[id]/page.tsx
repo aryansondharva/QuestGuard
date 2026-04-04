@@ -67,8 +67,8 @@ export default function AnalysisResultPage() {
       });
       setAttestationUid(uid);
       toast.success('Successfully minted Trust Score on Sepolia!');
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to mint. Make sure MetaMask is on Sepolia.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to mint. Make sure MetaMask is on Sepolia.');
     } finally {
       setIsMinting(false);
     }

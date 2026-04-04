@@ -7,13 +7,17 @@ interface QRScannerProps {
   onScan: (result: string) => void;
 }
 
+interface ScannerController {
+  stop: () => Promise<void>;
+}
+
 export default function QRScanner({ onScan }: QRScannerProps) {
   const [mode, setMode] = useState<'camera' | 'manual'>('camera');
   const [manualUID, setManualUID] = useState('');
   const [error, setError] = useState('');
   const [scanning, setScanning] = useState(false);
   const scannerRef = useRef<HTMLDivElement>(null);
-  const html5QrCodeRef = useRef<any>(null);
+  const html5QrCodeRef = useRef<ScannerController | null>(null);
 
   useEffect(() => {
     if (mode !== 'camera') return;

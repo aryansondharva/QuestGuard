@@ -51,10 +51,10 @@ export default function CombinedSubmitPage() {
       clearInterval(interval);
       toast.success('Combined Analysis complete!');
       router.push(`/analysis/${result.analysis_id}`);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Analysis error:', err);
       clearInterval(interval);
-      toast.error(err.message || 'Failed to analyze profile');
+      toast.error(err instanceof Error ? err.message : 'Failed to analyze profile');
     } finally {
       setLoading(false);
     }

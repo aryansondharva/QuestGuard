@@ -78,6 +78,44 @@ export interface BehavioralAnalysisResponse {
   confidence_score: number;
 }
 
+export interface ValidationResponse {
+  contradictions_found: boolean;
+  details: string[];
+  risk_flag: "low" | "medium" | "high";
+}
+
+export interface CompanyFitScoreResponse {
+  scores: {
+    startup: number;
+    growth_company: number;
+    corporate: number;
+  };
+}
+
+export interface CompanyIntelligenceResponse {
+  company_type: "" | "startup" | "growth" | "corporate";
+  decision_speed: "" | "fast" | "medium" | "slow";
+  ownership_level: "" | "high" | "medium" | "low";
+  structure: "" | "structured" | "semi-structured" | "unstructured";
+}
+
+export interface MatchEngineResponse {
+  match_score: number;
+  match_reason: string[];
+  mismatch_risks: string[];
+}
+
+export interface CareerAdvisorResponse {
+  advice: string;
+}
+
+export interface WeeklySimulationResponse {
+  monday: string[];
+  tuesday: string[];
+  wednesday: string[];
+  thursday: string[];
+  friday: string[];
+}
 // ─── Tier Logic ────────────────────────────────────────────────────
 
 export function getTier(score: number): "Exceptional" | "Strong" | "Average" | "Weak" {
@@ -198,6 +236,133 @@ export async function analyzeBehavioralTraits(signals: CareerIntelligenceRespons
   return res.json();
 }
 
+export async function validateSignals(
+  candidate_preferences: CareerIntelligenceResponse["preferences"] & {
+    risk_appetite?: string;
+    growth_goal?: string;
+  },
+  behavioral_traits: BehavioralAnalysisResponse["true_work_style"] & {
+    contradictions?: string[];
+    confidence_score?: number;
+  }
+): Promise<ValidationResponse> {
+  const res = await fetch("/api/validate-signals", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      candidate_preferences,
+      behavioral_traits,
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(err.error || `Signal validation failed (${res.status})`);
+  }
+
+  return res.json();
+}
+
+export async function scoreCompanyFit(
+  behavioral_traits: BehavioralAnalysisResponse["true_work_style"],
+  risk_appetite?: string,
+  growth_goal?: string
+): Promise<CompanyFitScoreResponse> {
+  const res = await fetch("/api/score-fit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      behavioral_traits,
+      risk_appetite,
+      growth_goal,
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(err.error || `Fit scoring failed (${res.status})`);
+  }
+
+  return res.json();
+}
+
+export async function analyzeCompanyIntelligence(text: string): Promise<CompanyIntelligenceResponse> {
+  const res = await fetch("/api/company-intelligence", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(err.error || `Company intelligence analysis failed (${res.status})`);
+  }
+
+  return res.json();
+}
+
+export async function matchCandidateToCompany(
+  candidate_scores: CompanyFitScoreResponse["scores"],
+  company_profile: CompanyIntelligenceResponse
+): Promise<MatchEngineResponse> {
+  const res = await fetch("/api/match-profile", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      candidate_scores,
+      company_profile,
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(err.error || `Candidate-company matching failed (${res.status})`);
+  }
+
+  return res.json();
+}
+
+export async function generateCareerAdvice(
+  match_result: MatchEngineResponse,
+  candidate_profile: Partial<CareerIntelligenceResponse> & { name?: string }
+): Promise<CareerAdvisorResponse> {
+  const res = await fetch("/api/career-advice", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      match_result,
+      candidate_profile,
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(err.error || `Career advice generation failed (${res.status})`);
+  }
+
+  return res.json();
+}
+
+export async function simulateRoleWeek(
+  job_role: string,
+  company_type?: CompanyIntelligenceResponse["company_type"]
+): Promise<WeeklySimulationResponse> {
+  const res = await fetch("/api/simulate-role", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      job_role,
+      company_type,
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(err.error || `Role simulation failed (${res.status})`);
+  }
+
+  return res.json();
+}
 export async function verifyQR(payload: string, signature: string) {
   const res = await fetch("/api/verify-qr", {
     method: "POST",

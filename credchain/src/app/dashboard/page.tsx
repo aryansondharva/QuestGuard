@@ -7,8 +7,10 @@ import TrustScoreCircle from '@/components/TrustScoreCircle';
 import { getStoredAnalyses, getAnalysis, type TrustScoreResponse, getTierColor } from '@/lib/api';
 import QRGenerator from '@/components/QRGenerator';
 
+type StoredAnalysis = ReturnType<typeof getStoredAnalyses>[number];
+
 export default function DashboardPage() {
-  const [analyses, setAnalyses] = useState<any[]>([]);
+  const [analyses, setAnalyses] = useState<StoredAnalysis[]>([]);
   const [latestAnalysis, setLatestAnalysis] = useState<TrustScoreResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [showQR, setShowQR] = useState(false);
