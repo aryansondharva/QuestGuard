@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Github, FileText, Award, ArrowRight, Sparkles, Linkedin } from 'lucide-react';
+import { Github, FileText, Award, ArrowRight, Sparkles, Linkedin, Brain } from 'lucide-react';
 
 export default function SubmitPage() {
   return (
@@ -11,18 +11,37 @@ export default function SubmitPage() {
         <div className="text-center mb-12">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-50 border border-indigo-100 mb-4">
             <Sparkles className="w-4 h-4 text-indigo-500" />
-            <span className="text-sm font-medium text-indigo-600">AI-Powered Analysis</span>
+            <span className="text-sm font-medium text-indigo-600">Career Platform Tools</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-3">
-            Get Your Trust Score
+            Choose Your Flow
           </h1>
-          <p className="text-gray-600 max-w-md mx-auto">
-            Choose a signal to analyze. Each one contributes to your overall Trust Score. The more you submit, the more accurate your score.
+          <p className="text-gray-600 max-w-2xl mx-auto">
+            The main MVP is now the career matching flow. The older trust-score tools still exist, but they are no longer the center of the product.
           </p>
         </div>
 
         {/* Signal Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6">
+          <Link
+            href="/career-lab"
+            className="group bg-gradient-to-br from-emerald-50 to-cyan-50 rounded-2xl shadow-md hover:shadow-xl border border-emerald-100 p-6 transition-all duration-300 hover:-translate-y-1 cursor-pointer"
+          >
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-600 to-cyan-700 flex items-center justify-center shadow-lg shadow-emerald-200 mb-5 group-hover:scale-110 transition-transform duration-300">
+              <Brain className="w-8 h-8 text-white" />
+            </div>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">Career Match Lab</h3>
+            <p className="text-sm text-gray-700 leading-relaxed mb-4">
+              Extract candidate intent, understand job reality, see fit reasoning, risk alerts, honest advice, and a realistic weekly role simulation.
+            </p>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-emerald-700 bg-white px-3 py-1 rounded-full shadow-sm border border-emerald-100">
+                Primary MVP
+              </span>
+              <ArrowRight className="w-5 h-5 text-emerald-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-all" />
+            </div>
+          </Link>
+
           {/* Combined */}
           <Link
             href="/submit/combined"
@@ -31,13 +50,13 @@ export default function SubmitPage() {
             <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-700 flex items-center justify-center shadow-lg shadow-indigo-200 mb-5 group-hover:scale-110 transition-transform duration-300">
               <Sparkles className="w-8 h-8 text-white" />
             </div>
-            <h3 className="text-lg font-bold text-gray-900 mb-2">Complete Analysis</h3>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">Legacy Trust Analysis</h3>
             <p className="text-sm text-gray-700 leading-relaxed mb-4">
-              Analyze GitHub + Resume together for the most accurate holistic Trust Score.
+              The older GitHub + resume trust-score workflow. Keep this around for comparison, not as the main product story.
             </p>
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-indigo-700 bg-white px-3 py-1 rounded-full shadow-sm border border-indigo-100">
-                Highest Accuracy
+                Legacy
               </span>
               <ArrowRight className="w-5 h-5 text-indigo-400 group-hover:text-indigo-600 group-hover:translate-x-1 transition-all" />
             </div>
@@ -53,11 +72,11 @@ export default function SubmitPage() {
             </div>
             <h3 className="text-lg font-bold text-gray-900 mb-2">Analyze GitHub</h3>
             <p className="text-sm text-gray-600 leading-relaxed mb-4">
-              We analyze your repos, commits, PRs, stars, and languages to score your developer profile.
+              Legacy GitHub scoring utility from the earlier version of the product.
             </p>
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-indigo-500 bg-indigo-50 px-3 py-1 rounded-full">
-                35% weight
+                Legacy
               </span>
               <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-indigo-500 group-hover:translate-x-1 transition-all" />
             </div>
@@ -73,11 +92,11 @@ export default function SubmitPage() {
             </div>
             <h3 className="text-lg font-bold text-gray-900 mb-2">Analyze Resume</h3>
             <p className="text-sm text-gray-600 leading-relaxed mb-4">
-              Paste your resume or LinkedIn text. We check timelines, skills alignment, and consistency.
+              Legacy resume scoring utility from the earlier trust-score framing.
             </p>
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-blue-500 bg-blue-50 px-3 py-1 rounded-full">
-                35% weight
+                Legacy
               </span>
               <ArrowRight className="w-5 h-5 text-gray-400 group-hover:text-blue-500 group-hover:translate-x-1 transition-all" />
             </div>
@@ -93,11 +112,11 @@ export default function SubmitPage() {
             </div>
             <h3 className="text-lg font-bold text-gray-900 mb-2">Connect LinkedIn</h3>
             <p className="text-sm text-gray-600 leading-relaxed mb-4">
-              Authorize LinkedIn using OAuth to verify current employment and automated endorsements.
+              Optional future enrichment input, not part of the core MVP path.
             </p>
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-cyan-500 bg-cyan-50 px-3 py-1 rounded-full">
-                15% weight
+                Optional
               </span>
               <ArrowRight className="w-5 h-5 text-gray-300" />
             </div>
@@ -113,11 +132,11 @@ export default function SubmitPage() {
             </div>
             <h3 className="text-lg font-bold text-gray-900 mb-2">Verify Certificate</h3>
             <p className="text-sm text-gray-600 leading-relaxed mb-4">
-              Upload a certificate image. We verify the institution and authenticity using OCR.
+              Optional verification utility from the previous product direction.
             </p>
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-purple-500 bg-purple-50 px-3 py-1 rounded-full">
-                20% weight
+                Optional
               </span>
               <ArrowRight className="w-5 h-5 text-gray-300" />
             </div>
@@ -131,9 +150,9 @@ export default function SubmitPage() {
               <Sparkles className="w-5 h-5 text-indigo-500" />
             </div>
             <div>
-              <h4 className="text-sm font-bold text-gray-900 mb-1">How Scoring Works</h4>
+              <h4 className="text-sm font-bold text-gray-900 mb-1">What To Use Now</h4>
               <p className="text-sm text-gray-600">
-                Each signal is scored 0-100. Your Trust Score is a weighted average: GitHub (35%) + Resume (35%) + Certificates (20%) + Completeness bonus (10%). Submit more signals for a higher accuracy score.
+                If you want to test the current idea of the company, start with Career Match Lab. That is where candidate intent, job reality, fit score, risks, and role simulation come together.
               </p>
             </div>
           </div>

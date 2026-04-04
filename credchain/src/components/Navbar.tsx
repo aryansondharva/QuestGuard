@@ -6,7 +6,8 @@ import { Shield, Menu, X } from 'lucide-react';
 
 const navLinks = [
   { href: '/', label: 'Home' },
-  { href: '/submit', label: 'Analyze' },
+  { href: '/career-lab', label: 'Career Lab' },
+  { href: '/submit', label: 'Legacy Tools' },
   { href: '/dashboard', label: 'Dashboard' },
   { href: '/scan', label: 'Scan QR' },
 ];
@@ -24,7 +25,7 @@ export default function Navbar() {
               <Shield className="w-5 h-5 text-white" />
             </div>
             <span className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-              QuestGuard
+              Inside View
             </span>
           </Link>
 
@@ -40,10 +41,10 @@ export default function Navbar() {
               </Link>
             ))}
             <Link
-              href="/submit"
+              href="/career-lab"
               className="ml-2 px-5 py-2.5 rounded-xl text-sm font-medium text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-200 hover:shadow-indigo-300 transition-all duration-300"
             >
-              Get Your Score
+              Start Matching
             </Link>
           </div>
 
@@ -72,11 +73,11 @@ export default function Navbar() {
               </Link>
             ))}
             <Link
-              href="/submit"
+              href="/career-lab"
               onClick={() => setMobileOpen(false)}
               className="block px-4 py-3 rounded-xl text-sm font-medium text-center text-white bg-gradient-to-r from-indigo-500 to-purple-600 shadow-lg"
             >
-              Get Your Score
+              Start Matching
             </Link>
           </div>
         </div>

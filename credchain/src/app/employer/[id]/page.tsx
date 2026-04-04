@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { supabase } from '@/lib/supabase';
+import { hasSupabaseEnv, supabase } from '@/lib/supabase';
 import type { Employer, Rating } from '@/lib/supabase';
 import RatingStars from '@/components/RatingStars';
 import { Building2, Star, Loader2, Send, MessageSquare } from 'lucide-react';
@@ -25,6 +25,12 @@ export default function EmployerPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
+      if (!supabase) {
+        setEmployer(null);
+        setRatings([]);
+        return;
+      }
+
       // Fetch employer
       const { data: empData } = await supabase
         .from('employers')
@@ -62,6 +68,10 @@ export default function EmployerPage() {
 
     setSubmitting(true);
     try {
+      if (!supabase) {
+        throw new Error('Supabase is not configured');
+      }
+
       const { error } = await supabase.from('ratings').insert({
         employer_id: employerId,
         rating: newRating,
@@ -97,8 +107,14 @@ export default function EmployerPage() {
           <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-red-50 flex items-center justify-center">
             <Building2 className="w-10 h-10 text-red-300" />
           </div>
-          <h2 className="text-xl font-bold text-gray-900 mb-2">Employer Not Found</h2>
-          <p className="text-gray-500">The requested employer profile does not exist</p>
+          <h2 className="text-xl font-bold text-gray-900 mb-2">
+            {hasSupabaseEnv ? 'Employer Not Found' : 'Supabase Not Configured'}
+          </h2>
+          <p className="text-gray-500">
+            {hasSupabaseEnv
+              ? 'The requested employer profile does not exist'
+              : 'Add Supabase environment variables to use the employer profile and rating flow.'}
+          </p>
         </div>
       </div>
     );

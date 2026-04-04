@@ -56,18 +56,18 @@ export default function DashboardPage() {
               <span className="text-sm font-medium text-indigo-600">Candidate Dashboard</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-bold text-gray-900">
-              My Profile
+              Legacy Analysis History
             </h1>
             <p className="text-gray-600 mt-1">
-              Track your Trust Score and view your analysis history
+              Keep track of older trust-score style analyses while the main product shifts toward job-fit matching.
             </p>
           </div>
           <Link
-            href="/submit"
+            href="/career-lab"
             className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-medium text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-200 transition-all duration-300 hover:-translate-y-0.5"
           >
             <Plus className="w-4 h-4" />
-            New Analysis
+            Run Career Match
           </Link>
         </div>
 
@@ -84,13 +84,13 @@ export default function DashboardPage() {
             </div>
             <h3 className="text-lg font-bold text-gray-900 mb-2">No Analyses Yet</h3>
             <p className="text-gray-500 mb-6 max-w-sm mx-auto">
-              Get your first Trust Score by analyzing your GitHub profile or resume.
+              Start with the career matching MVP to see fit score, risks, advice, and a realistic role preview.
             </p>
             <Link
-              href="/submit"
+              href="/career-lab"
               className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl text-base font-semibold text-white bg-gradient-to-r from-indigo-500 to-purple-600 shadow-xl shadow-indigo-200 hover:-translate-y-0.5 transition-all"
             >
-              Get Started Now
+              Open Career Lab
             </Link>
           </div>
         ) : (
@@ -98,7 +98,7 @@ export default function DashboardPage() {
             {/* Primary Trust Score Display */}
             {latestAnalysis && (
               <div className="md:col-span-1 bg-white rounded-3xl shadow-md border border-gray-100 p-8 flex flex-col items-center justify-center text-center">
-                <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-6">Current Trust Score</h3>
+                <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-6">Latest Legacy Trust Score</h3>
                 <TrustScoreCircle
                   score={latestAnalysis.trust_score}
                   tier={latestAnalysis.tier}
@@ -139,7 +139,7 @@ export default function DashboardPage() {
             <div className="md:col-span-2 bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
               <div className="px-6 py-5 border-b border-gray-100 flex items-center gap-2">
                 <Clock className="w-5 h-5 text-gray-400" />
-                <h3 className="font-bold text-gray-900">Analysis History</h3>
+                <h3 className="font-bold text-gray-900">Legacy Analysis History</h3>
               </div>
               
               <div className="divide-y divide-gray-50">

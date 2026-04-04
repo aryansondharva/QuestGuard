@@ -4,10 +4,10 @@ import Navbar from "@/components/Navbar";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "QuestGuard — Your Hiring Trust Score | CIBIL for Careers",
+  title: "Inside View Career Platform — Understand Jobs Before You Apply",
   description:
-    "AI analyzes your GitHub, resume, and certificates. Blockchain makes it tamper-proof. QR works offline. Know your hiring Trust Score today.",
-  keywords: ["trust score", "hiring", "GitHub analysis", "resume analysis", "blockchain", "EAS", "QR code", "CIBIL for hiring"],
+    "Understand job reality, candidate fit, work risks, and realistic role expectations before applying.",
+  keywords: ["career intelligence", "job reality", "candidate fit", "career matching", "inside view", "work simulation"],
 };
 
 export default function RootLayout({

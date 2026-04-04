@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Loader2, CheckCircle2, Copy, Check, FileText } from 'lucide-react';
 import { issueCredential } from '@/lib/eas';
-import { supabase } from '@/lib/supabase';
+import { hasSupabaseEnv, supabase } from '@/lib/supabase';
 import toast from 'react-hot-toast';
 
 export default function IssuerPage() {
@@ -26,15 +26,17 @@ export default function IssuerPage() {
       const attestationUID = await issueCredential(form);
 
       // Save to Supabase
-      const { error } = await supabase.from('credentials').insert({
-        uid: attestationUID,
-        name: form.name,
-        course: form.course,
-        institute: form.institute,
-      });
+      if (supabase) {
+        const { error } = await supabase.from('credentials').insert({
+          uid: attestationUID,
+          name: form.name,
+          course: form.course,
+          institute: form.institute,
+        });
 
-      if (error) {
-        console.warn('Supabase save warning:', error);
+        if (error) {
+          console.warn('Supabase save warning:', error);
+        }
       }
 
       setUid(attestationUID);
@@ -77,6 +79,12 @@ export default function IssuerPage() {
             Create a tamper-proof credential on the blockchain
           </p>
         </div>
+
+        {!hasSupabaseEnv && (
+          <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            Supabase environment variables are missing, so issued credentials will not be saved to the database in this local build.
+          </div>
+        )}
 
         {!success ? (
           /* Issuance Form */
