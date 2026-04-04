@@ -116,6 +116,17 @@ export interface WeeklySimulationResponse {
   thursday: string[];
   friday: string[];
 }
+
+export interface LiveJobResponse {
+  id: string;
+  role: string;
+  company: string;
+  source: string;
+  summary: string;
+  company_description: string;
+  url: string;
+  scraped_at: string | null;
+}
 // ─── Tier Logic ────────────────────────────────────────────────────
 
 export function getTier(score: number): "Exceptional" | "Strong" | "Average" | "Weak" {
@@ -359,6 +370,27 @@ export async function simulateRoleWeek(
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: "Request failed" }));
     throw new Error(err.error || `Role simulation failed (${res.status})`);
+  }
+
+  return res.json();
+}
+
+export async function getLiveJobs(query?: string, limit = 12): Promise<{ jobs: LiveJobResponse[]; total: number }> {
+  const params = new URLSearchParams({
+    limit: String(limit),
+  });
+
+  if (query?.trim()) {
+    params.set("q", query.trim());
+  }
+
+  const res = await fetch(`/api/jobs/live?${params.toString()}`, {
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: "Request failed" }));
+    throw new Error(err.error || `Live jobs fetch failed (${res.status})`);
   }
 
   return res.json();

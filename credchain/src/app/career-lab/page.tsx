@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
   Brain,
   Building2,
   Briefcase,
+  Database,
   Loader2,
   Sparkles,
   Target,
@@ -19,6 +20,7 @@ import {
   analyzeCareerIntelligence,
   analyzeCompanyIntelligence,
   generateCareerAdvice,
+  getLiveJobs,
   matchCandidateToCompany,
   scoreCompanyFit,
   simulateRoleWeek,
@@ -30,6 +32,7 @@ import {
   type CompanyIntelligenceResponse,
   type MatchEngineResponse,
   type ValidationResponse,
+  type LiveJobResponse,
   type WeeklySimulationResponse,
 } from '@/lib/api';
 
@@ -60,8 +63,34 @@ export default function CareerLabPage() {
   const [companyText, setCompanyText] = useState(sampleCompany);
   const [jobRole, setJobRole] = useState('Product Analyst');
   const [loading, setLoading] = useState(false);
+  const [jobsLoading, setJobsLoading] = useState(true);
+  const [jobsQuery, setJobsQuery] = useState('');
+  const [liveJobs, setLiveJobs] = useState<LiveJobResponse[]>([]);
   const [result, setResult] = useState<CareerLabResult | null>(null);
   const simulationEntries = result ? (Object.entries(result.simulation) as Array<[keyof WeeklySimulationResponse, string[]]>) : [];
+
+  useEffect(() => {
+    const loadJobs = async () => {
+      setJobsLoading(true);
+      try {
+        const response = await getLiveJobs(jobsQuery, 8);
+        setLiveJobs(response.jobs);
+      } catch (error) {
+        console.error(error);
+        toast.error(error instanceof Error ? error.message : 'Failed to load live jobs');
+      } finally {
+        setJobsLoading(false);
+      }
+    };
+
+    loadJobs();
+  }, [jobsQuery]);
+
+  const loadLiveJob = (job: LiveJobResponse) => {
+    setJobRole(job.role);
+    setCompanyText(job.company_description);
+    toast.success(`Loaded ${job.role} at ${job.company}`);
+  };
 
   const runAnalysis = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,6 +183,51 @@ export default function CareerLabPage() {
           <p className="text-gray-600 max-w-3xl">
             Put in what the candidate actually wants, add the company or job description, and the platform will explain fit, risks, and what the role is likely to feel like week to week.
           </p>
+        </div>
+
+        <div className="bg-white rounded-3xl shadow-md border border-gray-100 p-6 mb-8">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
+            <div>
+              <div className="flex items-center gap-2 text-sm font-semibold text-gray-900 mb-1">
+                <Database className="w-4 h-4 text-indigo-500" />
+                Live Jobs From Supabase
+              </div>
+              <p className="text-sm text-gray-600">
+                Pick a real job from the database to auto-fill the company and role inputs. This lets the MVP run on actual scraped data instead of only manual examples.
+              </p>
+            </div>
+            <input
+              value={jobsQuery}
+              onChange={(e) => setJobsQuery(e.target.value)}
+              className="w-full lg:w-72 rounded-2xl border border-gray-200 px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+              placeholder="Search live jobs..."
+            />
+          </div>
+
+          {jobsLoading ? (
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Loading live jobs...
+            </div>
+          ) : liveJobs.length === 0 ? (
+            <p className="text-sm text-gray-500">No live jobs matched your search.</p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+              {liveJobs.map((job) => (
+                <button
+                  key={job.id}
+                  type="button"
+                  onClick={() => loadLiveJob(job)}
+                  className="text-left rounded-2xl border border-gray-200 bg-gray-50 hover:bg-indigo-50 hover:border-indigo-200 p-4 transition-all"
+                >
+                  <div className="text-sm font-bold text-gray-900 line-clamp-2">{job.role}</div>
+                  <div className="text-xs font-medium text-indigo-600 mt-1">{job.company}</div>
+                  <div className="text-xs text-gray-500 mt-1">{job.source}</div>
+                  <p className="text-xs text-gray-600 mt-3 line-clamp-4">{job.summary}</p>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-[1.05fr_0.95fr] gap-8">

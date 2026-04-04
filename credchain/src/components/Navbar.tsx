@@ -2,72 +2,69 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Shield, Menu, X } from 'lucide-react';
+import { Compass, Menu, X } from 'lucide-react';
 
 const navLinks = [
-  { href: '/', label: 'Home' },
-  { href: '/career-lab', label: 'Career Lab' },
+  { href: '/', label: 'MatchOrbit' },
+  { href: '/career-lab', label: 'Workbench' },
+  { href: '/dashboard', label: 'Legacy Dashboard' },
   { href: '/submit', label: 'Legacy Tools' },
-  { href: '/dashboard', label: 'Dashboard' },
-  { href: '/scan', label: 'Scan QR' },
 ];
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-lg border-b border-gray-100">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="flex items-center justify-between h-16">
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 group">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-200 group-hover:shadow-indigo-300 transition-all duration-300">
-              <Shield className="w-5 h-5 text-white" />
-            </div>
-            <span className="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-              Inside View
-            </span>
-          </Link>
-
-          {/* Desktop Nav */}
-          <div className="hidden md:flex items-center gap-1">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 transition-all duration-200"
-              >
-                {link.label}
-              </Link>
-            ))}
-            <Link
-              href="/career-lab"
-              className="ml-2 px-5 py-2.5 rounded-xl text-sm font-medium text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 shadow-lg shadow-indigo-200 hover:shadow-indigo-300 transition-all duration-300"
-            >
-              Start Matching
-            </Link>
+    <nav className="fixed inset-x-0 top-0 z-50 border-b border-[rgba(73,54,30,0.08)] bg-[rgba(255,249,240,0.78)] backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+        <Link href="/" className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#1f1b18,#48684d)] text-[#fff7ec] shadow-[0_12px_30px_rgba(31,27,24,0.18)]">
+            <Compass className="h-5 w-5" />
           </div>
+          <div>
+            <div className="text-base font-bold text-[#1f1b18]">MatchOrbit</div>
+            <div className="text-[11px] uppercase tracking-[0.22em] text-[#9a6d16]">
+              Inside View Careers
+            </div>
+          </div>
+        </Link>
 
-          {/* Mobile Menu Button */}
-          <button
-            onClick={() => setMobileOpen(!mobileOpen)}
-            className="md:hidden p-2 rounded-xl text-gray-600 hover:bg-gray-100 transition-colors"
+        <div className="hidden items-center gap-1 md:flex">
+          {navLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="rounded-full px-4 py-2 text-sm font-medium text-[#60564c] transition hover:bg-white/70 hover:text-[#1f1b18]"
+            >
+              {link.label}
+            </Link>
+          ))}
+          <Link
+            href="/career-lab"
+            className="ml-2 rounded-full bg-[linear-gradient(135deg,#d85f3c,#c18b2d)] px-5 py-2.5 text-sm font-semibold text-[#fff7ec] transition hover:-translate-y-0.5"
           >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+            Open MVP
+          </Link>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setMobileOpen((value) => !value)}
+          className="rounded-xl p-2 text-[#60564c] transition hover:bg-white/70 md:hidden"
+        >
+          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
       </div>
 
-      {/* Mobile Nav */}
-      {mobileOpen && (
-        <div className="md:hidden bg-white border-t border-gray-100 shadow-xl">
-          <div className="px-4 py-3 space-y-1">
+      {mobileOpen ? (
+        <div className="border-t border-[rgba(73,54,30,0.08)] bg-[rgba(255,249,240,0.95)] px-4 py-3 shadow-xl md:hidden">
+          <div className="space-y-1">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={() => setMobileOpen(false)}
-                className="block px-4 py-3 rounded-xl text-sm font-medium text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 transition-all duration-200"
+                className="block rounded-2xl px-4 py-3 text-sm font-medium text-[#60564c] transition hover:bg-white/70 hover:text-[#1f1b18]"
               >
                 {link.label}
               </Link>
@@ -75,13 +72,13 @@ export default function Navbar() {
             <Link
               href="/career-lab"
               onClick={() => setMobileOpen(false)}
-              className="block px-4 py-3 rounded-xl text-sm font-medium text-center text-white bg-gradient-to-r from-indigo-500 to-purple-600 shadow-lg"
+              className="mt-2 block rounded-2xl bg-[linear-gradient(135deg,#d85f3c,#c18b2d)] px-4 py-3 text-center text-sm font-semibold text-[#fff7ec]"
             >
-              Start Matching
+              Open MVP
             </Link>
           </div>
         </div>
-      )}
+      ) : null}
     </nav>
   );
 }
