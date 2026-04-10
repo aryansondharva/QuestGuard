@@ -1,7 +1,5 @@
 # QuestGuard — Your Hiring Trust Score
 
-🚀 **Live Demo:** [https://tech-assassin.vercel.app](https://tech-assassin.vercel.app)
-
 > **CIBIL solved trust in lending. QuestGuard solves trust in hiring.**
 
 ## 🚨 The Problem
